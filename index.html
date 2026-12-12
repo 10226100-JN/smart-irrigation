@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>ESP32-S3 Smart Irrigation</title>
+<meta name="claude:search" content="Bảng điều khiển hệ thống tưới cây tự động dùng ESP32-S3: theo dõi độ ẩm đất, điều khiển bơm, lịch tưới, biểu đồ lịch sử và quản lý nhiều cây. Giao diện xanh lá, có bản máy tính và điện thoại, dữ liệu mô phỏng.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f8f5;--card:#fff;--tx:#1d2b22;--mut:#6b7a70;--g:#2e8b4a;--gd:#1f5a33;--gl:#e3f1e5;--bd:#dfe7e0;--warn:#d97706;--side:#1f5a33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101712;--card:#18221b;--tx:#e6efe8;--mut:#93a398;--gl:#213a29;--bd:#26352b;--side:#0f2a19}}
+:root[data-theme="dark"]{--bg:#101712;--card:#18221b;--tx:#e6efe8;--mut:#93a398;--gl:#213a29;--bd:#26352b;--side:#0f2a19}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
+.btn{background:var(--g);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.alt{background:var(--gl);color:var(--gd)}.btn.red{background:#c0392b}
+input,select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;width:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.mut{color:var(--mut);font-size:13px}
+.chip{display:inline-block;background:var(--gl);color:var(--gd);border-radius:20px;padding:3px 12px;font-size:13px;font-weight:600}
+.chip.bad{background:#fde8d4;color:var(--warn)}
+.seg{display:flex;background:var(--gl);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;cursor:pointer;color:var(--gd);font-weight:600}
+.seg button.on{background:var(--g);color:#fff}
+.days{display:flex;gap:6px;flex-wrap:wrap}.days button{border:0;background:var(--gl);color:var(--gd);border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:600}.days button.on{background:var(--g);color:#fff}
+#app{display:flex;min-height:100vh}
+nav{width:210px;background:var(--side);color:#dfeee3;padding:16px 10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav .logo{font-weight:800;font-size:17px;padding:6px 10px 16px}
+nav button{background:none;border:0;color:inherit;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;display:flex;gap:10px}
+nav button.on{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+main{flex:1;padding:20px;max-width:960px;margin:0 auto;width:100%}
+header.top{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.gauge{position:relative;width:170px;height:170px;margin:auto}
+.gauge b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:34px}
+.gauge b small{font-size:13px;font-weight:400;color:var(--mut)}
+.ev{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--bd)}
+.toast{padding:10px 12px;border-radius:10px;background:var(--gl);margin-bottom:8px}
+#login{max-width:360px;margin:12vh auto;padding:20px}
+.hide{display:none!important}
+@media(max-width:760px){
+nav{position:fixed;bottom:0;left:0;right:0;top:auto;width:100%;height:auto;flex-direction:row;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav .logo,nav .sec{display:none}nav button{flex-direction:column;align-items:center;font-size:11px;padding:6px 8px;gap:2px}
+main{padding:14px 14px 90px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div id="login" class="card hide">
+  <h2>🌿 Smart Irrigation</h2>
+  <p class="mut">Đăng nhập để theo dõi và điều khiển cây của bạn.</p>
+  <p><input id="em" placeholder="Email" value="demo@plant.vn"></p>
+  <p><input id="pw" type="password" placeholder="Mật khẩu" value="123456"></p>
+  <p><button class="btn" style="width:100%" onclick="enter()">Đăng nhập</button></p>
+  <p><button class="btn alt" style="width:100%" onclick="enter()">Tiếp tục với Google</button></p>
+  <p class="mut">Bản demo: dữ liệu mô phỏng, chưa kết nối Supabase.</p>
+</div>
+
+<div id="app" class="hide">
+  <nav id="nav"></nav>
+  <main>
+    <header class="top">
+      <select id="plantSel" class="grow" onchange="cur=+this.value;render()"></select>
+      <span class="chip" id="conn">ESP32-S3 Online</span>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script>
+var LIB=[
+ {t:"Monstera",m:40,l:"Sáng gián tiếp 10.000–20.000 lux",d:[1,4],ml:150,n:"Lau lá định kỳ, tránh nắng gắt."},
+ {t:"Sen đá",m:20,l:"Nắng nhiều 20.000+ lux",d:[1],ml:40,n:"Để đất khô hẳn rồi mới tưới."},
+ {t:"Trầu bà",m:45,l:"Sáng yếu đến vừa 5.000–10.000 lux",d:[1,4],ml:120,n:"Dễ sống, có thể trồng thủy sinh."},
+ {t:"Lưỡi hổ",m:25,l:"Chịu bóng, 2.000–10.000 lux",d:[1],ml:80,n:"Sợ úng, tưới ít vào mùa mát."},
+ {t:"Kim tiền",m:30,l:"Sáng gián tiếp 5.000–10.000 lux",d:[1],ml:100,n:"Chịu hạn tốt."},
+ {t:"Cẩm nhung",m:50,l:"Sáng vừa 5.000–15.000 lux",d:[1,3,5],ml:80,n:"Thích ẩm, không để đọng nước ở lá."}
+];
+var DN=["CN","T2","T3","T4","T5","T6","T7"];
+var P=[
+ {name:"Monstera nhà mình",type:0,mode:"auto",n:2,per:"tuần",fault:false,ml:30,th:40,env:"Trong nhà",m:36,note:"Đặt cạnh cửa sổ."},
+ {name:"Bé sen đá",type:1,mode:"auto",n:1,per:"tuần",fault:true,ml:20,th:20,env:"Ngoài trời",m:9,note:""}
+];
+var cur=0,tank=72,pump=false,range=7,tab="overview",dark=false,events=["21/04/2025 · 08:00 · ~30 ml","18/04/2025 · 08:00 · ~30 ml","15/04/2025 · 08:00 · ~30 ml"];
+var TABS=[["overview","🏠","Overview"],["watering","📅","Watering"],["history","📊","History"],["care","🌱","Plant Care"],["plants","🪴","Cây của tôi"],["settings","⚙️","Cài đặt"]];
+var $=function(i){return document.getElementById(i)};
+function enter(){$("login").classList.add("hide");$("app").classList.remove("hide");render()}
+function go(t){tab=t;render()}
+function urgent(p){return p.m<p.th-10}
+function canWater(p){return !pump&&tank>10&&!p.fault}
+function sysCard(p){
+ if(p.fault)return '<div class="card" style="border-color:var(--warn)"><h3>⚠️ Cần bạn kiểm tra giúp</h3>Hệ thống đã tưới nhưng độ ẩm không tăng. Có thể ống bị tắc, bơm yếu hoặc cảm biến lỗi. Cây đang rất khô: hãy bấm nút vật lý trên thiết bị để tưới, rồi kiểm tra thiết bị.</div>';
+ return '';
+}
+function sunToast(p){return (p.env==="Trong nhà"||LIB[p.type].l.indexOf("Nắng")===0)?'<div class="toast">☀️ Hôm nay nắng đẹp! Đem '+p.name+' ra phơi nắng một lúc nhé, cây sẽ rất thích đó.</div>':''}
+function msg(p){
+ var n=LIB[p.type].t==="Sen đá"?"bé sen đá":p.name;
+ if(p.m<p.th)return "💧 "+n+" đang hơi khát nước rồi đó!";
+ return "😊 Hôm nay "+n+" đang rất vui!";
+}
+function gauge(v){
+ var c=2*Math.PI*70,o=c*(1-v/100);
+ return '<div class="gauge"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="var(--gl)" stroke-width="14"/><circle cx="85" cy="85" r="70" fill="none" stroke="var(--g)" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+o+'" transform="rotate(-90 85 85)"/></svg><b>'+v+'%<small>Độ ẩm đất</small></b></div>';
+}
+function chart(){
+ var n=range,pts=[],i,x,y,w=600,h=200,p=P[cur];
+ for(i=0;i<n;i++){var v=Math.max(8,Math.min(95,p.th+12+Math.sin(i*1.3+cur)*14+(i%3)*3));pts.push(v)}
+ var s=pts.map(function(v,k){return (30+k*(w-40)/(n-1))+","+(h-10-v*(h-30)/100)}).join(" ");
+ var ty=h-10-p.th*(h-30)/100;
+ return '<svg viewBox="0 0 '+w+' '+(h+10)+'" style="width:100%"><line x1="30" x2="'+(w-10)+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="32" y="'+(ty-4)+'" font-size="11" fill="var(--warn)">Ngưỡng '+p.th+'%</text><polyline fill="none" stroke="var(--g)" stroke-width="2.5" points="'+s+'"/></svg>';
+}
+function tip(){
+ var p=P[cur],t=LIB[p.type],out=p.env==="Ngoài trời";
+ return out?"🌦 Dự báo mưa 60% đến 15:00. Hệ thống hoãn tưới theo lịch.":"🏠 Cây trong nhà: không bị ảnh hưởng bởi thời tiết.";
+}
+function render(){
+ var p=P[cur],t=LIB[p.type];
+ $("nav").innerHTML='<div class="logo">🌿 Smart Irrigation</div>'+TABS.map(function(x){return '<button class="'+(tab===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span><span>'+x[2]+'</span></button>'}).join("")+'<button class="sec" style="margin-top:auto" onclick="sb.auth.signOut().then(function(){location.reload()})"><span>🚪</span><span>Logout</span></button>';
+ $("plantSel").innerHTML=P.map(function(q,i){return '<option value="'+i+'"'+(i===cur?" selected":"")+'>'+q.name+'</option>'}).join("");
+ var h="";
+ if(tab==="overview"){
+  h='<h2>Tổng quan</h2><div class="card"><div class="row"><div class="grow"><h3>'+p.name+'</h3><div class="mut">'+t.t+' · '+p.env+'</div></div><span class="chip '+(p.m<p.th?"bad":"")+'">'+(p.m<p.th?"Cần nước":"Tốt")+'</span></div>'+gauge(p.m)+'</div>'
+  +'<div class="card"><h3>🌦 Gợi ý theo thời tiết</h3>'+tip()+'</div>'+sysCard(p)+'<div class="grid"><div class="card"><div class="mut">Máy bơm</div><h2>'+(pump?"ĐANG TƯỚI":"TẮT")+'</h2><button class="btn" '+(canWater(p)?'':'disabled')+' onclick="manual()">Tưới ngay</button><div class="mut" style="margin-top:6px">'+(p.fault?'Hệ thống lỗi: hãy bấm nút vật lý trên thiết bị.':pump?'Đang tưới...':tank<=10?'Bình nước sắp hết, chưa thể tưới.':'Nếu bạn muốn tưới ngay bây giờ hãy bấm.')+'</div></div>'
+  +'<div class="card"><div class="mut">Bình nước (SRF05)</div><h2>'+tank+'% <span class="chip '+(tank<=10?"bad":"")+'">'+(tank<=10?"Sắp hết":"Còn nước")+'</span></h2><div class="mut">Ước tính ~'+Math.round(tank*20)+' ml</div></div></div>'
+  +'<div class="card"><h3>Thông báo</h3>'+sunToast(p)+'<div class="toast">'+msg(p)+'</div><div class="toast">'+(tank<=10?"🪣 Bình nước sắp cạn, nhớ tiếp thêm nước nhé!":"💦 Bình nước còn đủ dùng.")+'</div>'+(events.length?'<div class="toast">✅ Đã tưới thành công '+events[0].split(" · ")[0]+'</div>':'')+'</div>'
+  +'<div class="mut">Trời nóng trên 35°C, hệ thống sẽ gợi ý tăng 20% lượng nước. Chỉ là gợi ý, bạn duyệt mới áp dụng.</div>';
+ }
+ if(tab==="watering"){
+  h='<h2>Lịch tưới</h2><div class="card"><div class="seg"><button class="'+(p.mode==="auto"?"on":"")+'" onclick="P[cur].mode=\'auto\';render()">Automatic</button><button class="'+(p.mode==="manual"?"on":"")+'" onclick="P[cur].mode=\'manual\';render()">Manual</button></div></div>';
+  if(p.mode==="auto")h+='<div class="card"><h3>Số lần tưới tối đa</h3><p class="mut">Hệ thống tự tưới dựa trên cảm biến độ ẩm. Bạn chỉ đặt giới hạn số lần, không cần chọn giờ.</p><p class="row"><input type="number" min="1" max="31" style="width:90px" value="'+p.n+'" onchange="P[cur].n=+this.value"><span>lần mỗi</span><select style="width:110px" onchange="P[cur].per=this.value">'+["ngày","tuần","tháng"].map(function(x){return '<option'+(p.per===x?' selected':'')+'>'+x+'</option>'}).join("")+'</select></p><p class="mut">Lượng nước mỗi lần: '+p.ml+' ml (theo hồ sơ cây).</p><p class="row"><span class="grow">Ngưỡng độ ẩm tưới bổ sung (%)</span><input type="number" style="width:130px" value="'+p.th+'" onchange="P[cur].th=+this.value"></p><div class="toast">🛡 Bơm tự dừng khi bình nước ≤ 10%. Trong tuần, nếu độ ẩm thấp hơn ngưỡng đã cài đặt, hệ thống sẽ tự tưới thêm.</div><button class="btn" style="width:100%" onclick="savePlant().then(function(){alert(\'Đã lưu lịch ✅\')})">Lưu lịch</button></div>';
+  else h+='<div class="card"><h3>Điều khiển thủ công</h3><p class="mut">Dùng khi bạn muốn tưới ngoài lịch đã cài. Khi mất mạng hoặc hệ thống lỗi, hãy dùng nút bấm vật lý trên thiết bị.</p><button class="btn" '+(canWater(p)?'':'disabled')+' onclick="manual()">Tưới ngay</button></div>';
+ }
+ if(tab==="history"){
+  h='<h2>Lịch sử</h2><div class="seg" style="margin-bottom:14px">'+[7,30].map(function(n){return '<button class="'+(range===n?"on":"")+'" onclick="range='+n+';render()">'+n+' ngày</button>'}).join("")+'</div><div class="card"><h3>Xu hướng độ ẩm đất</h3>'+chart()+'</div><div class="card"><h3>Lần tưới gần đây</h3>'+events.map(function(e){return '<div class="ev"><span>💧 '+e.split(" · ").slice(0,2).join(" · ")+'</span><span>'+e.split(" · ")[2]+'</span></div>'}).join("")+'</div><div class="card"><h3>Đề xuất từ lịch sử</h3>Độ ẩm thường xuống dưới ngưỡng vào cuối tuần. Cân nhắc tăng thêm 1 lần mỗi '+p.per+'.</div>';
+ }
+ if(tab==="care"){
+  h='<h2>Chăm sóc cây</h2><div class="card"><h3>☀️ Cảm biến ánh sáng BH1750</h3><p class="mut">Chưa lắp đặt (nâng cấp giai đoạn sau)</p><h2 style="color:var(--mut)">— lux</h2></div><div class="card"><h3>Loại cây: '+t.t+'</h3><p>💡 Ánh sáng khuyến nghị: '+t.l+'</p><p>💧 Ngưỡng tham khảo: '+t.m+'% · '+t.ml+' ml/lần</p><p>📝 '+t.n+'</p></div>';
+ }
+ if(tab==="plants"){
+  h='<h2>Cây của tôi</h2>'+P.map(function(q,i){return '<div class="card row"><div class="grow"><b>'+q.name+'</b><div class="mut">'+LIB[q.type].t+' · '+q.env+' · ngưỡng '+q.th+'%</div></div><button class="btn alt" onclick="cur='+i+';go(\'overview\')">Xem</button><button class="btn red" onclick="del('+i+')">Xóa</button></div>'}).join("")
+  +'<div class="card"><h3>Thêm cây</h3><p><input id="nn" placeholder="Tên riêng, ví dụ: Bé Mon"></p><p><select id="nt">'+LIB.map(function(x,i){return '<option value="'+i+'">'+x.t+'</option>'}).join("")+'<option value="-1">+ Tạo cấu hình mới</option></select></p><p><select id="ne"><option>Trong nhà</option><option>Ngoài trời</option></select></p><button class="btn" onclick="add()">Thêm</button></div>';
+ }
+ if(tab==="settings"){
+  h='<h2>Cài đặt</h2><div class="card"><h3>Giao diện</h3><p class="row"><span class="grow">Chế độ tối</span><input type="checkbox" style="width:auto" onchange="document.documentElement.dataset.theme=this.checked?\'dark\':\'light\'"></p><p class="row"><span class="grow">Ngôn ngữ</span><select style="width:140px"><option>Tiếng Việt</option><option>English</option></select></p><p class="row"><span class="grow">Đơn vị nhiệt độ</span><select style="width:140px"><option>°C</option><option>°F</option></select></p><p class="row"><span class="grow">Múi giờ</span><select style="width:140px"><option>GMT+7 Việt Nam</option><option>GMT+8 Singapore</option><option>GMT+9 Tokyo</option><option>GMT+0 London</option><option>GMT+1 Paris</option><option>GMT-5 New York</option><option>GMT-8 Los Angeles</option></select></p></div><div class="card"><h3>Thông báo</h3><p><label><input type="checkbox" checked style="width:auto"> 🪣 Bình nước sắp hết</label></p><p><label><input type="checkbox" checked style="width:auto"> 🌵 Độ ẩm thấp</label></p><p><label><input type="checkbox" checked style="width:auto"> ✅ Tưới thành công</label></p><p><label><input type="checkbox" checked style="width:auto"> 📡 Mất kết nối thiết bị</label></p><p><label><input type="checkbox" checked style="width:auto"> ☀️ Nhắc đem cây ra phơi nắng</label></p><p><label><input type="checkbox" checked style="width:auto"> 🌙 Giờ yên tĩnh 22:00–06:00 (không phát tiếng)</label></p></div><div class="card"><h3>Tài khoản</h3><p><input id="pw2" type="password" placeholder="Mật khẩu mới"></p><button class="btn" onclick="chpw()">Đổi mật khẩu</button></div>';
+ }
+ $("view").innerHTML=h;
+}
+function tg(d){var a=P[cur].days,i=a.indexOf(d);i>-1?a.splice(i,1):a.push(d);render()}
+function manual(){
+ if(!pump&&!canWater(P[cur])){alert("Chưa thể tưới lúc này.");return}
+ if(tank<=10){alert("Bình nước quá thấp, bơm không chạy.");return}
+ pump=!pump;render();
+ if(pump)setTimeout(function(){pump=false;tank=Math.max(0,tank-2);P[cur].m=Math.min(100,P[cur].m+25);P[cur].fault=false;events.unshift("Hôm nay · "+new Date().toTimeString().slice(0,5)+" · ~30 ml");render()},3000);
+}
+function add(){
+ var n=$("nn").value.trim(),ty=+$("nt").value;
+ if(!n){alert("Nhập tên cây");return}
+ if(ty<0){LIB.push({t:"Tùy chỉnh",m:35,l:"Tự cấu hình",d:[1],ml:60,n:""});ty=LIB.length-1}
+ P.push({name:n,type:ty,mode:"auto",n:LIB[ty].d.length,per:"tuần",fault:false,ml:LIB[ty].ml,th:LIB[ty].m,env:$("ne").value,m:LIB[ty].m+5,note:""});
+ cur=P.length-1;render();
+}
+function del(i){if(P.length<2){alert("Cần giữ ít nhất 1 cây");return}if(confirm("Xóa cây này?")){P.splice(i,1);cur=0;render()}}
+$("login").classList.remove("hide");
+/* ===== Supabase layer ===== */
+var SB_URL="https://aiuzkgygkhvwybyjpnwo.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpdXprZ3lna2h2d3lieWpwbndvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNzA3MTIsImV4cCI6MjExMjY0NjcxMn0.ZPpTbUUazFb5peUu20uXxxypgVAYaYoMzxupzRnzEHY";
+var sb=supabase.createClient(SB_URL,SB_KEY),user=null,hist=[],hk="",_r=render;
+$("login").innerHTML='<h2>🌿 Smart Irrigation</h2><p class="mut">Đăng nhập để theo dõi và điều khiển cây của bạn.</p><p><input id="em" type="email" placeholder="Email"></p><p><input id="pw" type="password" placeholder="Mật khẩu (từ 6 ký tự)"></p><p><button class="btn" style="width:100%" onclick="auth(0)">Đăng nhập</button></p><p><button class="btn alt" style="width:100%" onclick="auth(1)">Tạo tài khoản</button></p><p><button class="btn alt" style="width:100%" onclick="google()">Tiếp tục với Google</button></p><p id="lerr" class="mut"></p>';
+async function auth(up){
+ var c={email:$("em").value,password:$("pw").value};
+ var r=up?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);
+ if(r.error){$("lerr").textContent=r.error.message;return}
+ if(up&&!r.data.session){$("lerr").textContent="📧 Đã gửi email xác nhận, bạn hãy kiểm tra hộp thư.";return}
+ start();
+}
+function google(){sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href.split("#")[0]}})}
+function enter(){start()}
+function chpw(){sb.auth.updateUser({password:$("pw2").value}).then(function(r){alert(r.error?r.error.message:"Đã đổi mật khẩu 🔑")})}
+async function start(){
+ var s=(await sb.auth.getSession()).data.session;if(!s)return;
+ user=s.user;await load();
+ $("login").classList.add("hide");$("app").classList.remove("hide");render();
+ if(!window.tm)window.tm=setInterval(refresh,15000);
+}
+async function load(){
+ var r=await sb.from("plants").select("*").order("created_at");
+ if(r.error){alert(r.error.message);return}
+ if(!r.data.length){await sb.from("plants").insert({name:"Cây đầu tiên",type:"Monstera",n:2,per:"tuần",ml:30,th:40});return load()}
+ P.length=0;
+ r.data.forEach(function(x){
+  var i=LIB.findIndex(function(l){return l.t===x.type});
+  if(i<0){LIB.push({t:x.type,m:x.th,l:"Tự cấu hình",d:[1],ml:x.ml,n:""});i=LIB.length-1}
+  P.push({id:x.id,key:x.device_key,name:x.name,type:i,mode:x.mode,n:x.n,per:x.per,ml:x.ml,th:x.th,env:x.env,note:x.note,fault:x.fault,seen:x.last_seen,m:50});
+ });
+ if(cur>=P.length)cur=0;
+ var p=P[cur];
+ var a=await sb.from("readings").select("moisture,tank_pct").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(1);
+ if(a.data&&a.data[0]){p.m=a.data[0].moisture;tank=a.data[0].tank_pct}
+ var e=await sb.from("water_events").select("ml,created_at").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(5);
+ events=(e.data||[]).map(function(x){var d=new Date(x.created_at);return d.toLocaleDateString("vi-VN")+" · "+d.toTimeString().slice(0,5)+" · ~"+x.ml+" ml"});
+}
+async function refresh(){if(user&&(tab==="overview"||tab==="history")){hk="";await load();render()}}
+function online(p){return p&&p.seen&&Date.now()-new Date(p.seen)<300000}
+function post(){var p=P[cur],c=$("conn");if(!p)return;var o=online(p);c.textContent=o?"ESP32-S3 Online":"📡 Mất kết nối";c.className="chip"+(o?"":" bad")}
+async function fetchHist(){
+ var p=P[cur];hk=p.id+range;
+ var r=await sb.from("readings").select("moisture").eq("plant_id",p.id).gte("created_at",new Date(Date.now()-range*864e5).toISOString()).order("created_at").limit(2000);
+ var d=r.data||[],st=Math.max(1,Math.floor(d.length/40));
+ hist=d.filter(function(_,i){return i%st===0}).map(function(x){return x.moisture});
+ _r();post();
+}
+render=function(){_r();post();if(tab==="history"&&P[cur]&&hk!==P[cur].id+range)fetchHist()};
+function chart(){
+ var p=P[cur],n=hist.length,w=600,h=200;
+ if(n<2)return '<p class="mut">Chưa có dữ liệu, hãy kết nối thiết bị 📡</p>';
+ var s=hist.map(function(v,k){return (30+k*(w-40)/(n-1))+","+(h-10-v*(h-30)/100)}).join(" "),ty=h-10-p.th*(h-30)/100;
+ return '<svg viewBox="0 0 '+w+' '+(h+10)+'" style="width:100%"><line x1="30" x2="'+(w-10)+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="32" y="'+(ty-4)+'" font-size="11" fill="var(--warn)">Ngưỡng '+p.th+'%</text><polyline fill="none" stroke="var(--g)" stroke-width="2.5" points="'+s+'"/></svg>';
+}
+async function savePlant(){var p=P[cur];await sb.from("plants").update({name:p.name,mode:p.mode,n:p.n,per:p.per,th:p.th,env:p.env,note:p.note}).eq("id",p.id)}
+document.addEventListener("change",function(e){if(e.target.closest("#view")&&tab==="watering")setTimeout(savePlant,0)});
+document.addEventListener("click",function(e){if(e.target.closest("#view .seg")&&tab==="watering")setTimeout(savePlant,0)});
+async function add(){
+ var n=$("nn").value.trim(),ty=+$("nt").value;if(!n){alert("Nhập tên cây");return}
+ var T=ty<0?{t:"Tùy chỉnh",m:35,ml:60,d:[1]}:LIB[ty];
+ var r=await sb.from("plants").insert({name:n,type:T.t,env:$("ne").value,n:T.d.length,per:"tuần",ml:T.ml,th:T.m});
+ if(r.error){alert(r.error.message);return}
+ await load();cur=P.length-1;await load();render();
+}
+async function del(i){
+ if(P.length<2){alert("Cần giữ ít nhất 1 cây");return}
+ if(confirm("Xóa cây này?")){await sb.from("plants").delete().eq("id",P[i].id);cur=0;await load();render()}
+}
+async function manual(){
+ var p=P[cur];if(!canWater(p)){alert("Chưa thể tưới lúc này.");return}
+ var r=await sb.from("commands").insert({plant_id:p.id,cmd:"water",ml:p.ml});
+ alert(r.error?r.error.message:"Đã gửi lệnh tưới đến thiết bị 💧");
+}
+$("plantSel").onchange=async function(){cur=+this.value;hk="";await load();render()};
+start();
+</script>
+</body>
+</html>
