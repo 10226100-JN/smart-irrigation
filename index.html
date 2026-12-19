@@ -86,6 +86,7 @@ var LIB=[
 {t:"Sen đá",e:"🌱",g:0,m:20,l:"Nắng nhiều 20.000+ lux",d:[1],ml:40,n:"Để đất khô hẳn rồi mới tưới."},
 {t:"Xương rồng",e:"🌵",g:0,m:20,l:"Nắng nhiều 20.000+ lux",d:[1],ml:40,n:"Rất sợ úng, tưới ít."},
 {t:"Lưỡi hổ",e:"🪴",g:0,m:25,l:"Chịu bóng 2.000–10.000 lux",d:[1],ml:80,n:"Sợ úng, tưới ít vào mùa mát."},
+{t:"Hương thảo",e:"🌿",g:0,m:25,l:"Nắng nhiều 20.000+ lux",d:[1,4],ml:80,n:"Cần đất thoát nước tốt, rất sợ úng. Khó trồng hơn ở khí hậu nóng ẩm."},
 {t:"Kim tiền",e:"🪙",g:0,m:30,l:"Sáng gián tiếp 5.000–10.000 lux",d:[1],ml:100,n:"Chịu hạn tốt."},
 {t:"Monstera",e:"🌿",g:1,m:40,l:"Sáng gián tiếp 10.000–20.000 lux",d:[1,4],ml:150,n:"Lau lá định kỳ, tránh nắng gắt."},
 {t:"Trầu bà",e:"🍃",g:1,m:45,l:"Sáng yếu đến vừa 5.000–10.000 lux",d:[1,4],ml:120,n:"Dễ sống, có thể trồng thủy sinh."},
@@ -305,14 +306,14 @@ function cityFind(){clearTimeout(ct);ct=setTimeout(async function(){
  P.forEach(function(x){if(x.city&&!seen[x.city]&&(!q||x.city.toLowerCase().indexOf(lw)>-1)){seen[x.city]=1;h+=cityBtn(x.city,x.lat,x.lon,x.climate,null,"🕘")}});
  $("cres").innerHTML=h;if(q.length<2)return;
  try{var r=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&language=vi&name="+encodeURIComponent(q))).json();
-  (r.results||[]).forEach(function(c){var n=c.name+(c.admin1?", "+c.admin1:"")+(c.country?", "+c.country:"");if(!seen[n]){seen[n]=1;h+=cityBtn(n,c.latitude,c.longitude,null,c.elevation,"📍")}});
+  (r.results||[]).forEach(function(c){var n=[c.name,c.admin1!==c.name?c.admin1:null,c.country].filter(Boolean).join(", ");if(!seen[n]){seen[n]=1;h+=cityBtn(n,c.latitude,c.longitude,null,c.elevation,"📍")}});
   if(q===$("fcity").value.trim())$("cres").innerHTML=h}catch(e){}},300)}
 function pickCity(a){cityPick={name:a[0],lat:a[1],lon:a[2]};$("fcity").value=a[0];$("cres").innerHTML="";sgcl=guess(a[1],a[2],a[4]);var c=a[3]?CL.indexOf(a[3]):sgcl;$("fcl").value=c<0?sgcl:c;clNote()}
 function geo(){
  if(!navigator.geolocation){alert("Trình duyệt không hỗ trợ lấy vị trí, hãy gõ tên thành phố.");return}
  navigator.geolocation.getCurrentPosition(async function(g){
   var la=+g.coords.latitude.toFixed(2),lo=+g.coords.longitude.toFixed(2),n="Vị trí của tôi";
-  try{var r=await(await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=vi&latitude="+la+"&longitude="+lo)).json();n=[r.city||r.locality,r.principalSubdivision].filter(Boolean).join(", ")||n}catch(e){}
+  try{var r=await(await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=vi&latitude="+la+"&longitude="+lo)).json();n=[r.city||r.locality,r.principalSubdivision].filter(function(x,i,a){return x&&a.indexOf(x)===i}).join(", ")||n}catch(e){}
   pickCity([n,la,lo,null,g.coords.altitude])},function(){alert("Không lấy được vị trí. Hãy gõ tên thành phố nhé.")})}
 function pickPhoto(inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=160;var s=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);ph=c.toDataURL("image/jpeg",.8);$("fav").innerHTML=av({photo:ph},64)};im.src=rd.result};rd.readAsDataURL(f)}
 function plantsView(){
