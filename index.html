@@ -219,7 +219,7 @@ async function load(){
  var e=await sb.from("water_events").select("ml,created_at").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(5);
  events=(e.data||[]).map(function(x){var d=new Date(x.created_at);return d.toLocaleDateString("vi-VN")+" · "+d.toTimeString().slice(0,5)+" · ~"+x.ml+" ml"});
 }
-async function refresh(){if(user&&(tab==="overview"||tab==="history")){hk="";await load();render()}}
+async function refresh(){if(user&&P.length&&editing===null&&(tab==="overview"||tab==="history")){hk="";await load();if(editing===null&&P.length)render()}}
 function online(p){return p&&p.seen&&Date.now()-new Date(p.seen)<300000}
 function post(){var p=P[cur],c=$("conn");if(!p)return;var o=online(p);c.textContent=o?"ESP32-S3 Online":"📡 Mất kết nối";c.className="chip"+(o?"":" bad")}
 async function fetchHist(){
@@ -227,7 +227,7 @@ async function fetchHist(){
  var r=await sb.from("readings").select("moisture").eq("plant_id",p.id).gte("created_at",new Date(Date.now()-range*864e5).toISOString()).order("created_at").limit(2000);
  var d=r.data||[],st=Math.max(1,Math.floor(d.length/40));
  hist=d.filter(function(_,i){return i%st===0}).map(function(x){return x.moisture});
- _r();post();
+ if(tab==="history"&&editing===null){_r();post()}
 }
 render=function(){
  var empty=!P.length;
@@ -335,7 +335,7 @@ async function fetchWx(p){
  try{var r=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+"&current=temperature_2m&hourly=precipitation_probability&forecast_days=1&timezone=auto")).json();
   var hr=+r.current.time.slice(11,13),pr=r.hourly.precipitation_probability.slice(hr,hr+6),mx=Math.max.apply(null,pr),u=hr;
   pr.forEach(function(v,j){if(v>=60)u=hr+j});
-  wx[p.id]={t:Date.now(),T:Math.round(r.current.temperature_2m),mx:mx,until:u+1};render()}catch(e){}}
+  wx[p.id]={t:Date.now(),T:Math.round(r.current.temperature_2m),mx:mx,until:u+1};if(editing===null&&tab==="overview")render()}catch(e){}}
 function tip(){
  var p=P[cur];if(p.env!=="Ngoài trời")return "🏠 Cây trong nhà: không bị ảnh hưởng bởi thời tiết.";
  if(p.lat==null)return "📍 Hãy chọn thành phố cho cây này (mục Sửa) để xem dự báo mưa.";
