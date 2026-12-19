@@ -19,6 +19,12 @@ h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
 .gbtn:hover{box-shadow:0 1px 3px rgba(0,0,0,.3)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .gbtn{background:#131314;color:#e3e3e3;border-color:#8e918f}}
 :root[data-theme="dark"] .gbtn{background:#131314;color:#e3e3e3;border-color:#8e918f}
+.sw{position:relative;width:48px;height:28px;flex:none;display:inline-block}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#b9c4bc;border-radius:28px;transition:.2s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--g)}
+.sw input:checked+span:before{transform:translateX(20px)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.alt{background:var(--gl);color:var(--gd)}.btn.red{background:#c0392b}
 input,select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;width:100%}
@@ -77,12 +83,18 @@ main{padding:14px 14px 90px}}
 
 <script>
 var LIB=[
- {t:"Monstera",m:40,l:"Sáng gián tiếp 10.000–20.000 lux",d:[1,4],ml:150,n:"Lau lá định kỳ, tránh nắng gắt."},
- {t:"Sen đá",m:20,l:"Nắng nhiều 20.000+ lux",d:[1],ml:40,n:"Để đất khô hẳn rồi mới tưới."},
- {t:"Trầu bà",m:45,l:"Sáng yếu đến vừa 5.000–10.000 lux",d:[1,4],ml:120,n:"Dễ sống, có thể trồng thủy sinh."},
- {t:"Lưỡi hổ",m:25,l:"Chịu bóng, 2.000–10.000 lux",d:[1],ml:80,n:"Sợ úng, tưới ít vào mùa mát."},
- {t:"Kim tiền",m:30,l:"Sáng gián tiếp 5.000–10.000 lux",d:[1],ml:100,n:"Chịu hạn tốt."},
- {t:"Cẩm nhung",m:50,l:"Sáng vừa 5.000–15.000 lux",d:[1,3,5],ml:80,n:"Thích ẩm, không để đọng nước ở lá."}
+{t:"Sen đá",e:"🌱",g:0,m:20,l:"Nắng nhiều 20.000+ lux",d:[1],ml:40,n:"Để đất khô hẳn rồi mới tưới."},
+{t:"Xương rồng",e:"🌵",g:0,m:20,l:"Nắng nhiều 20.000+ lux",d:[1],ml:40,n:"Rất sợ úng, tưới ít."},
+{t:"Lưỡi hổ",e:"🪴",g:0,m:25,l:"Chịu bóng 2.000–10.000 lux",d:[1],ml:80,n:"Sợ úng, tưới ít vào mùa mát."},
+{t:"Kim tiền",e:"🪙",g:0,m:30,l:"Sáng gián tiếp 5.000–10.000 lux",d:[1],ml:100,n:"Chịu hạn tốt."},
+{t:"Monstera",e:"🌿",g:1,m:40,l:"Sáng gián tiếp 10.000–20.000 lux",d:[1,4],ml:150,n:"Lau lá định kỳ, tránh nắng gắt."},
+{t:"Trầu bà",e:"🍃",g:1,m:45,l:"Sáng yếu đến vừa 5.000–10.000 lux",d:[1,4],ml:120,n:"Dễ sống, có thể trồng thủy sinh."},
+{t:"Lan ý",e:"🌷",g:1,m:45,l:"Sáng yếu đến vừa 5.000–10.000 lux",d:[1,4],ml:100,n:"Lá rũ là dấu hiệu khát nước."},
+{t:"Kim ngân",e:"🎋",g:1,m:35,l:"Sáng gián tiếp 5.000–15.000 lux",d:[1],ml:100,n:"Không để chậu đọng nước."},
+{t:"Lan chi",e:"🌼",g:1,m:35,l:"Sáng gián tiếp 5.000–15.000 lux",d:[1],ml:80,n:"Dễ nhân giống từ nhánh con."},
+{t:"Dương xỉ",e:"🌾",g:2,m:55,l:"Sáng yếu 3.000–8.000 lux",d:[2,5],ml:90,n:"Thích ẩm, tưới ít nhưng đều."},
+{t:"Cẩm nhung",e:"🌺",g:2,m:55,l:"Sáng vừa 5.000–15.000 lux",d:[1,3,5],ml:80,n:"Không để nước đọng trên lá."},
+{t:"Húng quế",e:"🥬",g:2,m:50,l:"Nắng nhiều 20.000+ lux (ngoài trời)",d:[1,3,5],ml:150,n:"Cắt ngọn để cây ra nhiều nhánh."}
 ];
 var DN=["CN","T2","T3","T4","T5","T6","T7"];
 var P=[
@@ -127,7 +139,7 @@ function render(){
  $("plantSel").innerHTML=P.map(function(q,i){return '<option value="'+i+'"'+(i===cur?" selected":"")+'>'+q.name+'</option>'}).join("");
  var h="";
  if(tab==="overview"){
-  h='<h2>Tổng quan</h2><div class="card"><div class="row"><div class="grow"><h3>'+p.name+'</h3><div class="mut">'+t.t+' · '+p.env+'</div></div><span class="chip '+(p.m<p.th?"bad":"")+'">'+(p.m<p.th?"Cần nước":"Tốt")+'</span></div>'+gauge(p.m)+'</div>'
+  h='<h2>Tổng quan</h2><div class="card"><div class="row">'+av(p,52)+'<div class="grow"><h3>'+p.name+'</h3><div class="mut">'+t.t+' · '+p.env+(p.place?' · 📍 '+p.place:'')+'</div></div><span class="chip '+(p.m<p.th?"bad":"")+'">'+(p.m<p.th?"Cần nước":"Tốt")+'</span></div>'+gauge(p.m)+'</div>'
   +'<div class="card"><h3>🌦 Gợi ý theo thời tiết</h3>'+tip()+'</div>'+sysCard(p)+'<div class="grid"><div class="card"><div class="mut">Máy bơm</div><h2>'+(pump?"ĐANG TƯỚI":"TẮT")+'</h2><button class="btn" '+(canWater(p)?'':'disabled')+' onclick="manual()">Tưới ngay</button><div class="mut" style="margin-top:6px">'+(p.fault?'Hệ thống lỗi: hãy bấm nút vật lý trên thiết bị.':pump?'Đang tưới...':tank<=10?'Bình nước sắp hết, chưa thể tưới.':'Nếu bạn muốn tưới ngay bây giờ hãy bấm.')+'</div></div>'
   +'<div class="card"><div class="mut">Bình nước (SRF05)</div><h2>'+tank+'% <span class="chip '+(tank<=10?"bad":"")+'">'+(tank<=10?"Sắp hết":"Còn nước")+'</span></h2><div class="mut">Ước tính ~'+Math.round(tank*20)+' ml</div></div></div>'
   +'<div class="card"><h3>Thông báo</h3>'+sunToast(p)+'<div class="toast">'+msg(p)+'</div><div class="toast">'+(tank<=10?"🪣 Bình nước sắp cạn, nhớ tiếp thêm nước nhé!":"💦 Bình nước còn đủ dùng.")+'</div>'+(events.length?'<div class="toast">✅ Đã tưới thành công '+events[0].split(" · ")[0]+'</div>':'')+'</div>'
@@ -149,7 +161,7 @@ function render(){
   +'<div class="card"><h3>Thêm cây</h3><p><input id="nn" placeholder="Tên riêng, ví dụ: Bé Mon"></p><p><select id="nt">'+LIB.map(function(x,i){return '<option value="'+i+'">'+x.t+'</option>'}).join("")+'<option value="-1">+ Tạo cấu hình mới</option></select></p><p><select id="ne"><option>Trong nhà</option><option>Ngoài trời</option></select></p><button class="btn" onclick="add()">Thêm</button></div>';
  }
  if(tab==="settings"){
-  h='<h2>Cài đặt</h2><div class="card"><h3>Giao diện</h3><p class="row"><span class="grow">Chế độ tối</span><input type="checkbox" style="width:auto" onchange="document.documentElement.dataset.theme=this.checked?\'dark\':\'light\'"></p><p class="row"><span class="grow">Ngôn ngữ</span><select style="width:140px"><option>Tiếng Việt</option><option>English</option></select></p><p class="row"><span class="grow">Đơn vị nhiệt độ</span><select style="width:140px"><option>°C</option><option>°F</option></select></p><p class="row"><span class="grow">Múi giờ</span><select style="width:140px"><option>GMT+7 Việt Nam</option><option>GMT+8 Singapore</option><option>GMT+9 Tokyo</option><option>GMT+0 London</option><option>GMT+1 Paris</option><option>GMT-5 New York</option><option>GMT-8 Los Angeles</option></select></p></div><div class="card"><h3>Thông báo</h3><p><label><input type="checkbox" checked style="width:auto"> 🪣 Bình nước sắp hết</label></p><p><label><input type="checkbox" checked style="width:auto"> 🌵 Độ ẩm thấp</label></p><p><label><input type="checkbox" checked style="width:auto"> ✅ Tưới thành công</label></p><p><label><input type="checkbox" checked style="width:auto"> 📡 Mất kết nối thiết bị</label></p><p><label><input type="checkbox" checked style="width:auto"> ☀️ Nhắc đem cây ra phơi nắng</label></p><p><label><input type="checkbox" checked style="width:auto"> 🌙 Giờ yên tĩnh 22:00–06:00 (không phát tiếng)</label></p></div><div class="card"><h3>Tài khoản</h3><p><input id="pw2" type="password" placeholder="Mật khẩu mới"></p><button class="btn" onclick="chpw()">Đổi mật khẩu</button></div>';
+  h='<h2>Cài đặt</h2><div class="card"><h3>Giao diện</h3><p class="row"><span class="grow">🌙 Chế độ tối</span><label class="sw"><input type="checkbox" \'+(isDark()?\'checked\':\'\')+\' onchange="setTheme(this.checked)"><span></span></label></p><p class="row"><span class="grow">Ngôn ngữ</span><select style="width:140px"><option>Tiếng Việt</option><option>English</option></select></p><p class="row"><span class="grow">Đơn vị nhiệt độ</span><select style="width:140px"><option>°C</option><option>°F</option></select></p><p class="row"><span class="grow">Múi giờ</span><select style="width:140px"><option>GMT+7 Việt Nam</option><option>GMT+8 Singapore</option><option>GMT+9 Tokyo</option><option>GMT+0 London</option><option>GMT+1 Paris</option><option>GMT-5 New York</option><option>GMT-8 Los Angeles</option></select></p></div><div class="card"><h3>Thông báo</h3><p><label><input type="checkbox" checked style="width:auto"> 🪣 Bình nước sắp hết</label></p><p><label><input type="checkbox" checked style="width:auto"> 🌵 Độ ẩm thấp</label></p><p><label><input type="checkbox" checked style="width:auto"> ✅ Tưới thành công</label></p><p><label><input type="checkbox" checked style="width:auto"> 📡 Mất kết nối thiết bị</label></p><p><label><input type="checkbox" checked style="width:auto"> ☀️ Nhắc đem cây ra phơi nắng</label></p><p><label><input type="checkbox" checked style="width:auto"> 🌙 Giờ yên tĩnh 22:00–06:00 (không phát tiếng)</label></p></div><div class="card"><h3>Tài khoản</h3><p><input id="pw2" type="password" placeholder="Mật khẩu mới"></p><button class="btn" onclick="chpw()">Đổi mật khẩu</button></div>';
  }
  $("view").innerHTML=h;
 }
@@ -192,12 +204,12 @@ async function start(){
 async function load(){
  var r=await sb.from("plants").select("*").order("created_at");
  if(r.error){alert(r.error.message);return}
- if(!r.data.length){await sb.from("plants").insert({name:"Cây đầu tiên",type:"Monstera",n:2,per:"tuần",ml:30,th:40});return load()}
+ if(!r.data.length){P.length=0;events=[];return}
  P.length=0;
  r.data.forEach(function(x){
   var i=LIB.findIndex(function(l){return l.t===x.type});
   if(i<0){LIB.push({t:x.type,m:x.th,l:"Tự cấu hình",d:[1],ml:x.ml,n:""});i=LIB.length-1}
-  P.push({id:x.id,key:x.device_key,name:x.name,type:i,mode:x.mode,n:x.n,per:x.per,ml:x.ml,th:x.th,env:x.env,note:x.note,fault:x.fault,seen:x.last_seen,m:50});
+  P.push({id:x.id,key:x.device_key,name:x.name,type:i,mode:x.mode,n:x.n,per:x.per,ml:x.ml,th:x.th,env:x.env,note:x.note,place:x.place,city:x.city,lat:x.lat,lon:x.lon,climate:x.climate,pot:x.pot||"Vừa",photo:x.photo,fault:x.fault,seen:x.last_seen,m:50});
  });
  if(cur>=P.length)cur=0;
  var p=P[cur];
@@ -216,7 +228,15 @@ async function fetchHist(){
  hist=d.filter(function(_,i){return i%st===0}).map(function(x){return x.moisture});
  _r();post();
 }
-render=function(){_r();post();if(tab==="history"&&P[cur]&&hk!==P[cur].id+range)fetchHist()};
+render=function(){
+ var empty=!P.length;
+ $("nav").style.display=empty?"none":"";document.querySelector("header.top").style.display=empty?"none":"";
+ if(empty){$("view").innerHTML='<div class="card"><h2>🌿 Chào mừng bạn!</h2><p class="mut">Hãy thêm cây đầu tiên để bắt đầu theo dõi và chăm sóc.</p></div>'+plantForm(-1);return}
+ if(tab!=="plants")editing=null;
+ _r();post();
+ if(tab==="plants")$("view").innerHTML=plantsView();
+ if(tab==="history"&&hk!==P[cur].id+range)fetchHist();
+};
 function chart(){
  var p=P[cur],n=hist.length,w=600,h=200;
  if(n<2)return '<p class="mut">Chưa có dữ liệu, hãy kết nối thiết bị 📡</p>';
@@ -234,7 +254,6 @@ async function add(){
  await load();cur=P.length-1;await load();render();
 }
 async function del(i){
- if(P.length<2){alert("Cần giữ ít nhất 1 cây");return}
  if(confirm("Xóa cây này?")){await sb.from("plants").delete().eq("id",P[i].id);cur=0;await load();render()}
 }
 async function manual(){
@@ -243,6 +262,86 @@ async function manual(){
  alert(r.error?r.error.message:"Đã gửi lệnh tưới đến thiết bị 💧");
 }
 $("plantSel").onchange=async function(){cur=+this.value;hk="";await load();render()};
+var editing=null,ph=null,cityPick={},sgcl=4,ct,wx={},POT={"Nhỏ":.6,"Vừa":1,"Lớn":1.6},POTL={"Nhỏ":"Nhỏ (~0,5 lít)","Vừa":"Vừa (~1 lít)","Lớn":"Lớn (2 lít trở lên)"},CL=["Bắc Bộ và Bắc Trung Bộ","Trung Bộ ven biển","Nam Bộ","Cao nguyên mát","Khác hoặc nước ngoài"],GN=["Ưa khô","Trung bình","Ưa ẩm"];
+try{var _t=localStorage.getItem("theme");if(_t)document.documentElement.dataset.theme=_t}catch(e){}
+function isDark(){var t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
+function setTheme(d){document.documentElement.dataset.theme=d?"dark":"light";try{localStorage.setItem("theme",d?"dark":"light")}catch(e){}}
+function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+function sug(t,pot){var L=LIB[t];return{th:L.m,ml:Math.max(10,Math.round(L.ml*(POT[pot]||1)/5)*5)}}
+function guess(la,lo,el){if(la==null||la<8||la>24||lo<102||lo>110)return 4;if(el>=900)return 3;return la>=18.5?0:la>=11.5?1:2}
+function av(p,s){s=s||44;var L=LIB[p.type]||{};return p.photo?'<img src="'+p.photo+'" style="width:'+s+'px;height:'+s+'px;border-radius:50%;object-fit:cover;flex:none">':'<span style="display:inline-flex;flex:none;width:'+s+'px;height:'+s+'px;border-radius:50%;background:var(--gl);align-items:center;justify-content:center;font-size:'+Math.round(s*.5)+'px">'+(L.e||"🪴")+'</span>'}
+function clText(c){return c!==sgcl?"Bạn đã đổi khác gợi ý ("+CL[sgcl]+"). Nhãn này dùng để lọc cấu hình cộng đồng.":"Hệ thống gợi ý theo thành phố, bạn có thể đổi nếu chưa đúng."}
+function clNote(){$("cln").textContent=clText(+$("fcl").value)}
+function plantForm(i){
+ var last=P.length?P[P.length-1]:{},p=i>=0?P[i]:{name:"",type:0,env:"Trong nhà",place:"",note:"",pot:"Vừa",city:last.city,lat:last.lat,lon:last.lon,climate:last.climate,photo:null};
+ ph=p.photo||null;cityPick={name:p.city,lat:p.lat,lon:p.lon};sgcl=guess(p.lat,p.lon);
+ var s=sug(p.type,p.pot),th=i>=0?p.th:s.th,ml=i>=0?p.ml:s.ml,cl=CL.indexOf(p.climate);if(cl<0)cl=sgcl;
+ return '<div class="card"><h3>'+(i>=0?"✏️ Sửa thông tin cây":"🌱 Thêm cây mới")+'</h3>'
+ +'<div class="row"><span id="fav">'+av(p,64)+'</span><button class="btn alt" onclick="fph.click()">📷 Đổi ảnh</button><input id="fph" type="file" accept="image/*" class="hide" onchange="pickPhoto(this)"></div>'
+ +'<p class="mut">Tên riêng của cây</p><input id="fn" value="'+esc(p.name)+'" placeholder="Ví dụ: Bé Mon">'
+ +'<p class="mut">Loại cây</p><select id="ft" onchange="hints(1)">'+LIB.map(function(x,k){return '<option value="'+k+'"'+(k===p.type?" selected":"")+'>'+x.e+' '+esc(x.t)+' · '+GN[x.g]+'</option>'}).join("")+'<option value="-1">+ Tạo cấu hình mới</option></select><input id="fc" placeholder="Tên loại cây mới" style="display:none;margin-top:8px">'
+ +'<p class="mut">Kích thước chậu</p><select id="fpo" onchange="hints(1)">'+Object.keys(POT).map(function(k){return '<option value="'+k+'"'+(k===p.pot?" selected":"")+'>'+POTL[k]+'</option>'}).join("")+'</select>'
+ +'<p class="mut">Môi trường</p><select id="fe"><option'+(p.env==="Trong nhà"?" selected":"")+'>Trong nhà</option><option'+(p.env==="Ngoài trời"?" selected":"")+'>Ngoài trời</option></select>'
+ +'<p class="mut">Vị trí đặt cây</p><input id="fp" value="'+esc(p.place)+'" placeholder="Ví dụ: Cửa sổ phòng khách, ban công">'
+ +'<p class="mut">Thành phố của cây này</p><div class="row"><input id="fcity" class="grow" value="'+esc(p.city)+'" placeholder="Gõ tên thành phố" oninput="cityFind()" onfocus="cityFind()" autocomplete="off"><button class="btn alt" onclick="geo()">📍 Vị trí của tôi</button></div><div id="cres"></div>'
+ +'<p class="mut">Nhóm khí hậu</p><select id="fcl" onchange="clNote()">'+CL.map(function(x,k){return '<option value="'+k+'"'+(k===cl?" selected":"")+'>'+x+'</option>'}).join("")+'</select><div id="cln" class="mut" style="font-size:12px">'+clText(cl)+'</div>'
+ +'<details style="margin-top:14px"'+((i>=0&&(th!==s.th||ml!==s.ml))?" open":"")+'><summary id="fsum" style="cursor:pointer"></summary><div class="grid" style="margin-top:8px"><div><p class="mut">Ngưỡng độ ẩm (%)</p><input id="fth" type="number" min="10" max="70" value="'+th+'" oninput="hints()"><div class="mut" style="font-size:12px">Đất khô hơn mức này thì hệ thống tưới.</div><div id="hth" class="mut" style="font-size:12px"></div></div><div><p class="mut">Lượng nước mỗi lần (ml)</p><input id="fml" type="number" min="10" max="300" value="'+ml+'" oninput="hints()"><div class="mut" style="font-size:12px">Lượng nước bơm ra mỗi lần tưới.</div><div id="hml" class="mut" style="font-size:12px"></div></div></div></details>'
+ +'<p class="mut">Ghi chú</p><textarea id="fno" rows="2">'+esc(p.note)+'</textarea>'
+ +'<p class="row"><button class="btn" onclick="savePF('+i+')">Lưu</button>'+(P.length?'<button class="btn alt" onclick="editing=null;render()">Hủy</button>':"")+'</p></div><img src="data:," onerror="hints();this.remove()" style="display:none">';
+}
+function useSug(k){k==1?$("fth").value=SG.th:$("fml").value=SG.ml;hints()}
+function hints(rs){
+ var t=+$("ft").value,pot=$("fpo").value;$("fc").style.display=t<0?"block":"none";
+ window.SG=t>=0?sug(t,pot):{th:35,ml:Math.round(60*POT[pot]/5)*5};
+ if(rs){$("fth").value=SG.th;$("fml").value=SG.ml;if(!ph&&t>=0)$("fav").innerHTML=av({type:t},64)}
+ var th=+$("fth").value,ml=+$("fml").value;
+ $("fsum").innerHTML='⚙️ Ngưỡng và lượng nước: <b>'+th+'% · '+ml+' ml</b> '+(th===SG.th&&ml===SG.ml?"(gợi ý)":"(tùy chỉnh)");
+ function h(v,g,u,lo,hi,k){return (v<lo||v>hi)?"Giới hạn an toàn: "+lo+"–"+hi+u:v===g?"✅ Đang dùng gợi ý":"Gợi ý: "+g+u+' · <a style="cursor:pointer;text-decoration:underline" onclick="useSug('+k+')">dùng gợi ý</a>'}
+ $("hth").innerHTML=h(th,SG.th,"%",10,70,1);$("hml").innerHTML=h(ml,SG.ml," ml",10,300,2);
+}
+function cityBtn(n,la,lo,cl,el,ic){return '<div class="toast" style="cursor:pointer;margin:4px 0" onclick="pickCity('+esc(JSON.stringify([n,la,lo,cl,el]))+')">'+ic+' '+esc(n)+'</div>'}
+function cityFind(){clearTimeout(ct);ct=setTimeout(async function(){
+ var q=$("fcity").value.trim(),lw=q.toLowerCase(),seen={},h="";
+ P.forEach(function(x){if(x.city&&!seen[x.city]&&(!q||x.city.toLowerCase().indexOf(lw)>-1)){seen[x.city]=1;h+=cityBtn(x.city,x.lat,x.lon,x.climate,null,"🕘")}});
+ $("cres").innerHTML=h;if(q.length<2)return;
+ try{var r=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&language=vi&name="+encodeURIComponent(q))).json();
+  (r.results||[]).forEach(function(c){var n=c.name+(c.admin1?", "+c.admin1:"")+(c.country?", "+c.country:"");if(!seen[n]){seen[n]=1;h+=cityBtn(n,c.latitude,c.longitude,null,c.elevation,"📍")}});
+  if(q===$("fcity").value.trim())$("cres").innerHTML=h}catch(e){}},300)}
+function pickCity(a){cityPick={name:a[0],lat:a[1],lon:a[2]};$("fcity").value=a[0];$("cres").innerHTML="";sgcl=guess(a[1],a[2],a[4]);var c=a[3]?CL.indexOf(a[3]):sgcl;$("fcl").value=c<0?sgcl:c;clNote()}
+function geo(){
+ if(!navigator.geolocation){alert("Trình duyệt không hỗ trợ lấy vị trí, hãy gõ tên thành phố.");return}
+ navigator.geolocation.getCurrentPosition(async function(g){
+  var la=+g.coords.latitude.toFixed(2),lo=+g.coords.longitude.toFixed(2),n="Vị trí của tôi";
+  try{var r=await(await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=vi&latitude="+la+"&longitude="+lo)).json();n=[r.city||r.locality,r.principalSubdivision].filter(Boolean).join(", ")||n}catch(e){}
+  pickCity([n,la,lo,null,g.coords.altitude])},function(){alert("Không lấy được vị trí. Hãy gõ tên thành phố nhé.")})}
+function pickPhoto(inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=160;var s=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);ph=c.toDataURL("image/jpeg",.8);$("fav").innerHTML=av({photo:ph},64)};im.src=rd.result};rd.readAsDataURL(f)}
+function plantsView(){
+ if(editing!==null)return '<h2>Cây của tôi</h2>'+plantForm(editing);
+ return '<h2>Cây của tôi</h2>'+P.map(function(q,i){return '<div class="card row">'+av(q)+'<div class="grow"><b>'+esc(q.name)+'</b><div class="mut">'+esc(LIB[q.type].t)+' · '+q.env+(q.place?' · 📍 '+esc(q.place):'')+(q.city?' · 🏙 '+esc(q.city):'')+'</div></div><button class="btn alt" onclick="cur='+i+';go(\'overview\')">Xem</button><button class="btn alt" onclick="editing='+i+';render()">Sửa</button><button class="btn red" onclick="del('+i+')">Xóa</button></div>'}).join("")+'<button class="btn" onclick="editing=-1;render()">+ Thêm cây</button>';
+}
+async function savePF(i){
+ var n=$("fn").value.trim(),ty=+$("ft").value;if(!n){alert("Hãy nhập tên cây");return}
+ var cn=$("fcity").value.trim(),same=cn===cityPick.name,k=function(v,a,b,d){return Math.min(b,Math.max(a,v||d))};
+ var row={name:n,type:ty<0?($("fc").value.trim()||"Tùy chỉnh"):LIB[ty].t,env:$("fe").value,place:$("fp").value.trim(),pot:$("fpo").value,city:cn||null,lat:same?cityPick.lat:null,lon:same?cityPick.lon:null,climate:CL[+$("fcl").value],th:k(+$("fth").value,10,70,40),ml:k(+$("fml").value,10,300,30),note:$("fno").value,photo:ph};
+ var r;
+ if(i>=0)r=await sb.from("plants").update(row).eq("id",P[i].id);
+ else{row.n=ty>=0?LIB[ty].d.length:1;row.per="tuần";r=await sb.from("plants").insert(row)}
+ if(r.error){alert(r.error.message);return}
+ editing=null;await load();if(i<0)cur=P.length-1;await load();tab=i<0?"overview":"plants";render();
+}
+async function fetchWx(p){
+ if(p.lat==null||(wx[p.id]&&Date.now()-wx[p.id].t<18e5))return;
+ try{var r=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+"&current=temperature_2m&hourly=precipitation_probability&forecast_days=1&timezone=auto")).json();
+  var hr=+r.current.time.slice(11,13),pr=r.hourly.precipitation_probability.slice(hr,hr+6),mx=Math.max.apply(null,pr),u=hr;
+  pr.forEach(function(v,j){if(v>=60)u=hr+j});
+  wx[p.id]={t:Date.now(),T:Math.round(r.current.temperature_2m),mx:mx,until:u+1};render()}catch(e){}}
+function tip(){
+ var p=P[cur];if(p.env!=="Ngoài trời")return "🏠 Cây trong nhà: không bị ảnh hưởng bởi thời tiết.";
+ if(p.lat==null)return "📍 Hãy chọn thành phố cho cây này (mục Sửa) để xem dự báo mưa.";
+ fetchWx(p);var w=wx[p.id];if(!w)return "⏳ Đang tải dự báo...";
+ return w.mx>=60?"🌦 Dự báo mưa "+w.mx+"% đến "+w.until+":00. Hệ thống hoãn tưới theo lịch.":"☀️ "+w.T+"°C, ít khả năng mưa trong 6 giờ tới.";
+}
+
 start();
 </script>
 </body>
