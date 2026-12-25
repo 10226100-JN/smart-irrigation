@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>ESP32-S3 Smart Irrigation</title>
+<title>Sproutfy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e8b4a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="Bảng điều khiển hệ thống tưới cây tự động dùng ESP32-S3: theo dõi độ ẩm đất, điều khiển bơm, lịch tưới, biểu đồ lịch sử và quản lý nhiều cây. Giao diện xanh lá, có bản máy tính và điện thoại, dữ liệu mô phỏng.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -25,6 +29,7 @@ h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
 .sw span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .sw input:checked+span{background:var(--g)}
 .sw input:checked+span:before{transform:translateX(20px)}
+.bdg{position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;line-height:1.3}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.alt{background:var(--gl);color:var(--gd)}.btn.red{background:#c0392b}
 input,select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;width:100%}
@@ -61,7 +66,7 @@ main{padding:14px 14px 90px}}
 </head>
 <body>
 <div id="login" class="card hide">
-  <h2>🌿 Smart Irrigation</h2>
+  <h2><img src="icon-192.png" alt="" style="width:32px;height:32px;border-radius:8px;vertical-align:-8px"> Sproutfy</h2>
   <p class="mut">Đăng nhập để theo dõi và điều khiển cây của bạn.</p>
   <p><input id="em" placeholder="Email" value="demo@plant.vn"></p>
   <p><input id="pw" type="password" placeholder="Mật khẩu" value="123456"></p>
@@ -136,13 +141,13 @@ function tip(){
 }
 function render(){
  var p=P[cur],t=LIB[p.type];
- $("nav").innerHTML='<div class="logo">🌿 Smart Irrigation</div>'+TABS.map(function(x){return '<button class="'+(tab===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span><span>'+x[2]+'</span></button>'}).join("")+'<button class="sec" style="margin-top:auto" onclick="sb.auth.signOut().then(function(){location.reload()})"><span>🚪</span><span>Logout</span></button>';
+ $("nav").innerHTML='<div class="logo"><img src="icon-192.png" alt="" style="width:26px;height:26px;border-radius:7px;vertical-align:-6px"> Sproutfy</div>'+TABS.map(function(x){return '<button class="'+(tab===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span><span>'+x[2]+'</span></button>'}).join("")+'<button class="sec" style="margin-top:auto" onclick="sb.auth.signOut().then(function(){location.reload()})"><span>🚪</span><span>Logout</span></button>';
  $("plantSel").innerHTML=P.map(function(q,i){return '<option value="'+i+'"'+(i===cur?" selected":"")+'>'+q.name+'</option>'}).join("");
  var h="";
  if(tab==="overview"){
   h='<h2>Tổng quan</h2><div class="card"><div class="row">'+av(p,52)+'<div class="grow"><h3>'+p.name+'</h3><div class="mut">'+t.t+' · '+p.env+(p.place?' · 📍 '+p.place:'')+'</div></div><span class="chip '+(p.m<p.th?"bad":"")+'">'+(p.m<p.th?"Cần nước":"Tốt")+'</span></div>'+gauge(p.m)+'</div>'
   +'<div class="card"><h3>🌦 Gợi ý theo thời tiết</h3>'+tip()+'</div>'+sysCard(p)+'<div class="grid"><div class="card"><div class="mut">Máy bơm</div><h2>'+(pump?"ĐANG TƯỚI":"TẮT")+'</h2><button class="btn" '+(canWater(p)?'':'disabled')+' onclick="manual()">Tưới ngay</button><div class="mut" style="margin-top:6px">'+(p.fault?'Hệ thống lỗi: hãy bấm nút vật lý trên thiết bị.':pump?'Đang tưới...':tank<=10?'Bình nước sắp hết, chưa thể tưới.':'Nếu bạn muốn tưới ngay bây giờ hãy bấm.')+'</div></div>'
-  +'<div class="card"><div class="mut">Bình nước (SRF05)</div><h2>'+tank+'% <span class="chip '+(tank<=10?"bad":"")+'">'+(tank<=10?"Sắp hết":"Còn nước")+'</span></h2><div class="mut">Ước tính ~'+Math.round(tank*20)+' ml</div></div></div>'
+  +'<div class="card"><div class="mut">Bình nước (SRF05)</div><h2>'+tank+'% <span class="chip '+(tank<=10?"bad":"")+'">'+(tank<=10?"Sắp hết":"Còn nước")+'</span></h2><div class="mut">Còn dùng được ~'+Math.round(tank*9)+' ml</div></div></div>'
   +'<div class="card"><h3>Thông báo</h3>'+sunToast(p)+'<div class="toast">'+msg(p)+'</div><div class="toast">'+(tank<=10?"🪣 Bình nước sắp cạn, nhớ tiếp thêm nước nhé!":"💦 Bình nước còn đủ dùng.")+'</div>'+(events.length?'<div class="toast">✅ Đã tưới thành công '+events[0].split(" · ")[0]+'</div>':'')+'</div>'
   +'<div class="mut">Trời nóng trên 35°C, hệ thống sẽ gợi ý tăng 20% lượng nước. Chỉ là gợi ý, bạn duyệt mới áp dụng.</div>';
  }
@@ -198,9 +203,10 @@ function enter(){start()}
 function chpw(){sb.auth.updateUser({password:$("pw2").value}).then(function(r){alert(r.error?r.error.message:"Đã đổi mật khẩu 🔑")})}
 async function start(){
  var s=(await sb.auth.getSession()).data.session;if(!s)return;
- user=s.user;await load();
+ user=s.user;await load();await loadPrefs();await loadNotifs();
  $("login").classList.add("hide");$("app").classList.remove("hide");render();
  if(!window.tm)window.tm=setInterval(refresh,15000);
+ if(!window.tn)window.tn=setInterval(loadNotifs,20000);
 }
 async function load(){
  var r=await sb.from("plants").select("*").order("created_at");
@@ -236,6 +242,7 @@ render=function(){
  if(tab!=="plants")editing=null;
  _r();post();
  if(tab==="plants")$("view").innerHTML=plantsView();
+ bellUI();if(tab==="notifs")$("view").innerHTML=notifView();if(tab==="settings")fixSettings();
  if(tab==="history"&&hk!==P[cur].id+range)fetchHist();
 };
 function chart(){
@@ -271,6 +278,7 @@ function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/"/g,"
 function sug(t,pot){var L=LIB[t];return{th:L.m,ml:Math.max(10,Math.round(L.ml*(POT[pot]||1)/5)*5)}}
 function guess(la,lo,el){if(la==null||la<8||la>24||lo<102||lo>110)return 4;if(el>=900)return 3;return la>=18.5?0:la>=11.5?1:2}
 function av(p,s){s=s||44;var L=LIB[p.type]||{};return p.photo?'<img src="'+p.photo+'" style="width:'+s+'px;height:'+s+'px;border-radius:50%;object-fit:cover;flex:none">':'<span style="display:inline-flex;flex:none;width:'+s+'px;height:'+s+'px;border-radius:50%;background:var(--gl);align-items:center;justify-content:center;font-size:'+Math.round(s*.5)+'px">'+(L.e||"🪴")+'</span>'}
+function coText(la,lo){return la!=null?"📍 Tọa độ: "+la+", "+lo+" (dùng cho dự báo thời tiết)":"Chưa có tọa độ: hãy tìm và chọn thành phố để xem dự báo."}
 function clText(c){return c!==sgcl?"Bạn đã đổi khác gợi ý ("+CL[sgcl]+"). Nhãn này dùng để lọc cấu hình cộng đồng.":"Hệ thống gợi ý theo thành phố, bạn có thể đổi nếu chưa đúng."}
 function clNote(){$("cln").textContent=clText(+$("fcl").value)}
 function plantForm(i){
@@ -284,7 +292,7 @@ function plantForm(i){
  +'<p class="mut">Kích thước chậu</p><select id="fpo" onchange="hints(1)">'+Object.keys(POT).map(function(k){return '<option value="'+k+'"'+(k===p.pot?" selected":"")+'>'+POTL[k]+'</option>'}).join("")+'</select>'
  +'<p class="mut">Môi trường</p><select id="fe"><option'+(p.env==="Trong nhà"?" selected":"")+'>Trong nhà</option><option'+(p.env==="Ngoài trời"?" selected":"")+'>Ngoài trời</option></select>'
  +'<p class="mut">Vị trí đặt cây</p><input id="fp" value="'+esc(p.place)+'" placeholder="Ví dụ: Cửa sổ phòng khách, ban công">'
- +'<p class="mut">Thành phố của cây này</p><div class="row"><input id="fcity" class="grow" value="'+esc(p.city)+'" placeholder="Gõ tên thành phố" oninput="cityFind()" onfocus="cityFind()" autocomplete="off"><button class="btn alt" onclick="geo()">📍 Vị trí của tôi</button></div><div id="cres"></div>'
+ +'<p class="mut">Tìm thành phố (để lấy vị trí và dự báo mưa)</p><div class="row"><input id="fcity" class="grow" placeholder="Gõ tên rồi chọn trong danh sách" oninput="cityFind()" onfocus="cityFind()" autocomplete="off"><button class="btn alt" onclick="geo()">📍 Vị trí của tôi</button></div><div id="cres"></div><p class="mut">Tên hiển thị (bạn sửa tự do)</p><input id="fdn" value="'+esc(p.city)+'" placeholder="Tên thành phố hiện trên cây"><div id="cco" class="mut" style="font-size:12px">'+coText(p.lat,p.lon)+'</div>'
  +'<p class="mut">Nhóm khí hậu</p><select id="fcl" onchange="clNote()">'+CL.map(function(x,k){return '<option value="'+k+'"'+(k===cl?" selected":"")+'>'+x+'</option>'}).join("")+'</select><div id="cln" class="mut" style="font-size:12px">'+clText(cl)+'</div>'
  +'<details style="margin-top:14px"'+((i>=0&&(th!==s.th||ml!==s.ml))?" open":"")+'><summary id="fsum" style="cursor:pointer"></summary><div class="grid" style="margin-top:8px"><div><p class="mut">Ngưỡng độ ẩm (%)</p><input id="fth" type="number" min="10" max="70" value="'+th+'" oninput="hints()"><div class="mut" style="font-size:12px">Đất khô hơn mức này thì hệ thống tưới.</div><div id="hth" class="mut" style="font-size:12px"></div></div><div><p class="mut">Lượng nước mỗi lần (ml)</p><input id="fml" type="number" min="10" max="300" value="'+ml+'" oninput="hints()"><div class="mut" style="font-size:12px">Lượng nước bơm ra mỗi lần tưới.</div><div id="hml" class="mut" style="font-size:12px"></div></div></div></details>'
  +'<p class="mut">Ghi chú</p><textarea id="fno" rows="2">'+esc(p.note)+'</textarea>'
@@ -308,7 +316,7 @@ function cityFind(){clearTimeout(ct);ct=setTimeout(async function(){
  try{var r=await(await fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&language=vi&name="+encodeURIComponent(q))).json();
   (r.results||[]).forEach(function(c){var n=[c.name,c.admin1!==c.name?c.admin1:null,c.country].filter(Boolean).join(", ");if(!seen[n]){seen[n]=1;h+=cityBtn(n,c.latitude,c.longitude,null,c.elevation,"📍")}});
   if(q===$("fcity").value.trim())$("cres").innerHTML=h}catch(e){}},300)}
-function pickCity(a){cityPick={name:a[0],lat:a[1],lon:a[2]};$("fcity").value=a[0];$("cres").innerHTML="";sgcl=guess(a[1],a[2],a[4]);var c=a[3]?CL.indexOf(a[3]):sgcl;$("fcl").value=c<0?sgcl:c;clNote()}
+function pickCity(a){cityPick={name:a[0],lat:a[1],lon:a[2]};$("fcity").value="";$("fdn").value=a[0];$("cco").textContent=coText(a[1],a[2]);$("cres").innerHTML="";sgcl=guess(a[1],a[2],a[4]);var c=a[3]?CL.indexOf(a[3]):sgcl;$("fcl").value=c<0?sgcl:c;clNote()}
 function geo(){
  if(!navigator.geolocation){alert("Trình duyệt không hỗ trợ lấy vị trí, hãy gõ tên thành phố.");return}
  navigator.geolocation.getCurrentPosition(async function(g){
@@ -322,7 +330,7 @@ function plantsView(){
 }
 async function savePF(i){
  var n=$("fn").value.trim(),ty=+$("ft").value;if(!n){alert("Hãy nhập tên cây");return}
- var cn=$("fcity").value.trim(),same=cn===cityPick.name,k=function(v,a,b,d){return Math.min(b,Math.max(a,v||d))};
+ var cn=$("fdn").value.trim(),same=cityPick.lat!=null,k=function(v,a,b,d){return Math.min(b,Math.max(a,v||d))};
  var row={name:n,type:ty<0?($("fc").value.trim()||"Tùy chỉnh"):LIB[ty].t,env:$("fe").value,place:$("fp").value.trim(),pot:$("fpo").value,city:cn||null,lat:same?cityPick.lat:null,lon:same?cityPick.lon:null,climate:CL[+$("fcl").value],th:k(+$("fth").value,10,70,40),ml:k(+$("fml").value,10,300,30),note:$("fno").value,photo:ph};
  var r;
  if(i>=0)r=await sb.from("plants").update(row).eq("id",P[i].id);
@@ -343,7 +351,75 @@ function tip(){
  return w.mx>=60?"🌦 Dự báo mưa "+w.mx+"% đến "+w.until+":00. Hệ thống hoãn tưới theo lịch.":"☀️ "+w.T+"°C, ít khả năng mưa trong 6 giờ tới.";
 }
 
+var NL=[],lastN=-1,NP={low_tank:true,low_moist:true,watered:true,offline:true,care:true,quiet_on:true,quiet_start:"22:00",quiet_end:"06:00",email_on:false};
+async function loadPrefs(){
+ var r=await sb.from("notif_prefs").select("*").maybeSingle();
+ if(r.data)Object.keys(NP).forEach(function(k){if(r.data[k]!=null)NP[k]=r.data[k]});
+ NP.quiet_start=String(NP.quiet_start).slice(0,5);NP.quiet_end=String(NP.quiet_end).slice(0,5);
+}
+async function setPref(k,v){
+ NP[k]=v;
+ var row=Object.assign({user_id:user.id,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Ho_Chi_Minh"},NP);
+ var r=await sb.from("notif_prefs").upsert(row,{onConflict:"user_id"});
+ if(r.error)alert(r.error.message);
+}
+async function loadNotifs(){
+ if(!user)return;
+ var r=await sb.from("notifications").select("*").order("created_at",{ascending:false}).limit(50);
+ if(r.error)return;
+ if(lastN>=0)r.data.filter(function(x){return x.id>lastN&&!x.read_at}).reverse().forEach(showN);
+ lastN=r.data.length?Math.max(lastN,r.data[0].id):Math.max(lastN,0);
+ NL=r.data;badge();
+ if(tab==="notifs"&&editing===null)$("view").innerHTML=notifView();
+}
+function badge(){var n=NL.filter(function(x){return !x.read_at}).length,b=$("bdg");if(b){b.textContent=n>9?"9+":n;b.style.display=n?"":"none"}}
+function bellUI(){
+ var h=document.querySelector("header.top");
+ if(h&&!$("bell")){var b=document.createElement("button");b.id="bell";b.className="btn alt";b.style.position="relative";b.innerHTML='🔔<span id="bdg" class="bdg" style="display:none"></span>';b.onclick=function(){go("notifs")};h.appendChild(b)}
+ badge();
+}
+function showN(n){
+ var c=$("tsts");
+ if(!c){c=document.createElement("div");c.id="tsts";c.style.cssText="position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:30;display:flex;flex-direction:column;gap:8px;max-width:min(320px,calc(100vw - 24px))";document.body.appendChild(c)}
+ var t=document.createElement("div");t.className="toast";t.style.cssText="box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer";
+ t.innerHTML="<b>"+esc(n.title)+"</b><br>"+esc(n.body);
+ t.onclick=function(){t.remove();go("notifs")};c.appendChild(t);setTimeout(function(){t.remove()},7000);
+ if(document.hidden&&"Notification" in window&&Notification.permission==="granted"&&navigator.serviceWorker)
+  navigator.serviceWorker.ready.then(function(r){r.showNotification(n.title,{body:n.body,icon:"icon-192.png",silent:!!n.silent})}).catch(function(){});
+}
+function notifView(){
+ var h='<h2>🔔 Thông báo</h2>';
+ if(!NL.length)return h+'<div class="card"><p class="mut">Chưa có thông báo nào. Khi cây cần gì đó, mình sẽ báo cho bạn ở đây nhé 🌱</p></div>';
+ h+=NL.map(function(n){return '<div class="card" style="'+(n.read_at?'':'border-color:var(--g)')+'"><b>'+esc(n.title)+'</b>'+(n.silent?' <span class="mut">🔕</span>':'')+'<div>'+esc(n.body)+'</div><div class="mut" style="font-size:12px">'+new Date(n.created_at).toLocaleString("vi-VN")+'</div></div>'}).join("");
+ setTimeout(markRead,1500);return h;
+}
+async function markRead(){
+ if(!NL.some(function(n){return !n.read_at}))return;
+ await sb.from("notifications").update({read_at:new Date().toISOString()}).is("read_at",null);
+ NL.forEach(function(n){n.read_at=n.read_at||"x"});badge();
+}
+function swt(k,label){return '<p class="row"><span class="grow">'+label+'</span><label class="sw"><input type="checkbox" '+(NP[k]?'checked':'')+' onchange="setPref(\''+k+'\',this.checked)"><span></span></label></p>'}
+function prefCard(){
+ var perm=("Notification" in window)?Notification.permission:"unsupported";
+ return '<div class="card"><h3>🔔 Thông báo</h3>'+swt("low_tank","🪣 Bình nước sắp hết hoặc đã hết")+swt("low_moist","🌵 Độ ẩm quá thấp")+swt("watered","✅ Tưới thành công")+swt("offline","📡 Mất kết nối thiết bị")+swt("care","☀️ Nhắc chăm sóc vui nhộn")
+ +'<hr style="border:0;border-top:1px solid var(--bd)">'+swt("quiet_on","🌙 Giờ yên tĩnh (vẫn báo nhưng không phát tiếng)")
+ +'<p class="row"><span class="grow">Từ</span><input type="time" style="width:130px" value="'+NP.quiet_start+'" onchange="setPref(\'quiet_start\',this.value)"></p><p class="row"><span class="grow">Đến</span><input type="time" style="width:130px" value="'+NP.quiet_end+'" onchange="setPref(\'quiet_end\',this.value)"></p>'
+ +swt("email_on","📧 Gửi thêm qua email")
+ +'<p><button class="btn alt" onclick="askNotif()">'+(perm==="granted"?"✅ Đã bật thông báo trên trình duyệt":"🔔 Bật thông báo trên trình duyệt")+'</button></p></div>';
+}
+function askNotif(){
+ if(!("Notification" in window)){alert("Trình duyệt này chưa hỗ trợ thông báo.");return}
+ Notification.requestPermission().then(function(p){alert(p==="granted"?"Đã bật thông báo trên trình duyệt 🔔":"Trình duyệt chưa cho phép thông báo.");render()});
+}
+function fixSettings(){Array.prototype.slice.call(document.querySelectorAll("#view .card")).forEach(function(c){var h=c.querySelector("h3");if(h&&h.textContent==="Thông báo")c.outerHTML=prefCard()})}
+function sunToast(p){
+ if(NP.care===false||p.lat==null||p.env!=="Trong nhà"||LIB[p.type].l.indexOf("Nắng")!==0)return "";
+ fetchWx(p);var w=wx[p.id],h=new Date().getHours();
+ if(!w||w.mx>=20||h<7||h>15)return "";
+ return '<div class="toast">☀️ Hôm nay ít khả năng mưa. Đem '+esc(p.name)+' ra phơi nắng một lúc nhé, cây sẽ rất thích đó.</div>';
+}
 start();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
 </html>
