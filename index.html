@@ -65,6 +65,7 @@ main{padding:14px 14px 90px}}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
+<div id="boot" class="mut" style="text-align:center;margin-top:30vh;font-size:18px">🌱 Đang tải...</div>
 <div id="login" class="card hide">
   <h2><img src="icon-192.png" alt="" style="width:32px;height:32px;border-radius:8px;vertical-align:-8px"> Sproutfy</h2>
   <p class="mut">Đăng nhập để theo dõi và điều khiển cây của bạn.</p>
@@ -186,7 +187,6 @@ function add(){
  cur=P.length-1;render();
 }
 function del(i){if(P.length<2){alert("Cần giữ ít nhất 1 cây");return}if(confirm("Xóa cây này?")){P.splice(i,1);cur=0;render()}}
-$("login").classList.remove("hide");
 /* ===== Supabase layer ===== */
 var sb=supabase.createClient(SB_URL,SB_KEY),user=null,hist=[],hk="",_r=render;
 $("login").innerHTML='<h2>🌿 Smart Irrigation</h2><p class="mut">Đăng nhập để theo dõi và điều khiển cây của bạn.</p><p><input id="em" type="email" placeholder="Email"></p><p><input id="pw" type="password" placeholder="Mật khẩu (từ 6 ký tự)"></p><p><button class="btn" style="width:100%" onclick="auth(0)">Đăng nhập</button></p><p><button class="btn alt" style="width:100%" onclick="auth(1)">Tạo tài khoản</button></p><p><button class="gbtn" onclick="google()"><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button></p><p id="lerr" class="mut"></p>';
@@ -202,7 +202,9 @@ function google(){sb.auth.signInWithOAuth({provider:"google",options:{redirectTo
 function enter(){start()}
 function chpw(){sb.auth.updateUser({password:$("pw2").value}).then(function(r){alert(r.error?r.error.message:"Đã đổi mật khẩu 🔑")})}
 async function start(){
- var s=(await sb.auth.getSession()).data.session;if(!s)return;
+ var s=(await sb.auth.getSession()).data.session;
+ $("boot").classList.add("hide");
+ if(!s){$("login").classList.remove("hide");return}
  user=s.user;await load();await loadPrefs();await loadNotifs();
  $("login").classList.add("hide");$("app").classList.remove("hide");render();
  if(!window.tm)window.tm=setInterval(refresh,15000);
@@ -238,7 +240,7 @@ async function fetchHist(){
 render=function(){
  var empty=!P.length;
  $("nav").style.display=empty?"none":"";document.querySelector("header.top").style.display=empty?"none":"";
- if(empty){$("view").innerHTML='<div class="card"><h2>🌿 Chào mừng bạn!</h2><p class="mut">Hãy thêm cây đầu tiên để bắt đầu theo dõi và chăm sóc.</p></div>'+plantForm(-1);return}
+ if(empty){$("view").innerHTML='<div class="card"><h2>🌿 Chào mừng bạn!</h2><p class="mut">Hãy thêm cây đầu tiên để bắt đầu theo dõi và chăm sóc.</p><p class="mut" style="font-size:13px">Đang đăng nhập bằng: <b>'+esc(user&&user.email)+'</b>. Không phải tài khoản của bạn? <a style="cursor:pointer;text-decoration:underline" onclick="logout()">Đăng xuất</a></p></div>'+plantForm(-1);return}
  if(tab!=="plants")editing=null;
  _r();post();
  if(tab==="plants")$("view").innerHTML=plantsView();
@@ -411,7 +413,10 @@ function askNotif(){
  if(!("Notification" in window)){alert("Trình duyệt này chưa hỗ trợ thông báo.");return}
  Notification.requestPermission().then(function(p){alert(p==="granted"?"Đã bật thông báo trên trình duyệt 🔔":"Trình duyệt chưa cho phép thông báo.");render()});
 }
-function fixSettings(){Array.prototype.slice.call(document.querySelectorAll("#view .card")).forEach(function(c){var h=c.querySelector("h3");if(h&&h.textContent==="Thông báo")c.outerHTML=prefCard()})}
+function logout(){sb.auth.signOut().then(function(){location.reload()})}
+function fixSettings(){
+ Array.prototype.slice.call(document.querySelectorAll("#view .card")).forEach(function(c){var h=c.querySelector("h3");if(h&&h.textContent==="Tài khoản"&&!c.querySelector(".acc")){h.insertAdjacentHTML("afterend",'<p class="mut acc">Đang đăng nhập: <b>'+esc(user&&user.email)+'</b></p>');c.insertAdjacentHTML("beforeend",'<p><button class="btn red" onclick="logout()">Đăng xuất</button></p>')}});
+Array.prototype.slice.call(document.querySelectorAll("#view .card")).forEach(function(c){var h=c.querySelector("h3");if(h&&h.textContent==="Thông báo")c.outerHTML=prefCard()})}
 function sunToast(p){
  if(NP.care===false||p.lat==null||p.env!=="Trong nhà"||LIB[p.type].l.indexOf("Nắng")!==0)return "";
  fetchWx(p);var w=wx[p.id],h=new Date().getHours();
