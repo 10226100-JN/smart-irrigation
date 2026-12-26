@@ -30,6 +30,11 @@ h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
 .sw input:checked+span{background:var(--g)}
 .sw input:checked+span:before{transform:translateX(20px)}
 .bdg{position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;line-height:1.3}
+.mood{display:flex;gap:14px;align-items:center;border-left:5px solid var(--g)}
+.mood b{font-size:42px;line-height:1;display:inline-block}
+.mood.warn{border-left-color:var(--warn)}.mood.bad{border-left-color:#c0392b}.mood.idle{border-left-color:var(--mut)}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:no-preference){.mood b{animation:fl 3s ease-in-out infinite}}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.alt{background:var(--gl);color:var(--gd)}.btn.red{background:#c0392b}
 input,select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;width:100%}
@@ -146,7 +151,7 @@ function render(){
  $("plantSel").innerHTML=P.map(function(q,i){return '<option value="'+i+'"'+(i===cur?" selected":"")+'>'+q.name+'</option>'}).join("");
  var h="";
  if(tab==="overview"){
-  h='<h2>Tổng quan</h2><div class="card"><div class="row">'+av(p,52)+'<div class="grow"><h3>'+p.name+'</h3><div class="mut">'+t.t+' · '+p.env+(p.place?' · 📍 '+p.place:'')+'</div></div><span class="chip '+(p.m<p.th?"bad":"")+'">'+(p.m<p.th?"Cần nước":"Tốt")+'</span></div>'+gauge(p.m)+'</div>'
+  h='<h2>Tổng quan</h2>'+moodCard(p)+'<div class="card"><div class="row">'+av(p,52)+'<div class="grow"><h3>'+p.name+'</h3><div class="mut">'+t.t+' · '+p.env+(p.place?' · 📍 '+p.place:'')+'</div></div><span class="chip '+(p.m<p.th?"bad":"")+'">'+(p.m<p.th?"Cần nước":"Tốt")+'</span></div>'+gauge(p.m)+'</div>'
   +'<div class="card"><h3>🌦 Gợi ý theo thời tiết</h3>'+tip()+'</div>'+sysCard(p)+'<div class="grid"><div class="card"><div class="mut">Máy bơm</div><h2>'+(pump?"ĐANG TƯỚI":"TẮT")+'</h2><button class="btn" '+(canWater(p)?'':'disabled')+' onclick="manual()">Tưới ngay</button><div class="mut" style="margin-top:6px">'+(p.fault?'Hệ thống lỗi: hãy bấm nút vật lý trên thiết bị.':pump?'Đang tưới...':tank<=10?'Bình nước sắp hết, chưa thể tưới.':'Nếu bạn muốn tưới ngay bây giờ hãy bấm.')+'</div></div>'
   +'<div class="card"><div class="mut">Bình nước (SRF05)</div><h2>'+tank+'% <span class="chip '+(tank<=10?"bad":"")+'">'+(tank<=10?"Sắp hết":"Còn nước")+'</span></h2><div class="mut">Còn dùng được ~'+Math.round(tank*9)+' ml</div></div></div>'
   +'<div class="card"><h3>Thông báo</h3>'+sunToast(p)+'<div class="toast">'+msg(p)+'</div><div class="toast">'+(tank<=10?"🪣 Bình nước sắp cạn, nhớ tiếp thêm nước nhé!":"💦 Bình nước còn đủ dùng.")+'</div>'+(events.length?'<div class="toast">✅ Đã tưới thành công '+events[0].split(" · ")[0]+'</div>':'')+'</div>'
@@ -161,7 +166,7 @@ function render(){
   h='<h2>Lịch sử</h2><div class="seg" style="margin-bottom:14px">'+[7,30].map(function(n){return '<button class="'+(range===n?"on":"")+'" onclick="range='+n+';render()">'+n+' ngày</button>'}).join("")+'</div><div class="card"><h3>Xu hướng độ ẩm đất</h3>'+chart()+'</div><div class="card"><h3>Lần tưới gần đây</h3>'+events.map(function(e){return '<div class="ev"><span>💧 '+e.split(" · ").slice(0,2).join(" · ")+'</span><span>'+e.split(" · ")[2]+'</span></div>'}).join("")+'</div><div class="card"><h3>Đề xuất từ lịch sử</h3>Độ ẩm thường xuống dưới ngưỡng vào cuối tuần. Cân nhắc tăng thêm 1 lần mỗi '+p.per+'.</div>';
  }
  if(tab==="care"){
-  h='<h2>Chăm sóc cây</h2><div class="card"><h3>☀️ Cảm biến ánh sáng BH1750</h3><p class="mut">Chưa lắp đặt (nâng cấp giai đoạn sau)</p><h2 style="color:var(--mut)">— lux</h2></div><div class="card"><h3>Loại cây: '+t.t+'</h3><p>💡 Ánh sáng khuyến nghị: '+t.l+'</p><p>💧 Ngưỡng tham khảo: '+t.m+'% · '+t.ml+' ml/lần</p><p>📝 '+t.n+'</p></div>';
+  h='<h2>Chăm sóc cây</h2>'+luxCard(p)+'<div class="card"><h3>Loại cây: '+t.t+'</h3><p>💡 Ánh sáng khuyến nghị: '+t.l+'</p><p>💧 Ngưỡng tham khảo: '+t.m+'% · '+t.ml+' ml/lần</p><p>📝 '+t.n+'</p></div>';
  }
  if(tab==="plants"){
   h='<h2>Cây của tôi</h2>'+P.map(function(q,i){return '<div class="card row"><div class="grow"><b>'+q.name+'</b><div class="mut">'+LIB[q.type].t+' · '+q.env+' · ngưỡng '+q.th+'%</div></div><button class="btn alt" onclick="cur='+i+';go(\'overview\')">Xem</button><button class="btn red" onclick="del('+i+')">Xóa</button></div>'}).join("")
@@ -222,8 +227,9 @@ async function load(){
  });
  if(cur>=P.length)cur=0;
  var p=P[cur];
- var a=await sb.from("readings").select("moisture,tank_pct").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(1);
- if(a.data&&a.data[0]){p.m=a.data[0].moisture;tank=a.data[0].tank_pct}
+ var a=await sb.from("readings").select("moisture,tank_pct,lux").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(1);
+ if(a.error)a=await sb.from("readings").select("moisture,tank_pct").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(1);
+ if(a.data&&a.data[0]){p.m=a.data[0].moisture;tank=a.data[0].tank_pct;p.lux=a.data[0].lux}
  var e=await sb.from("water_events").select("ml,created_at").eq("plant_id",p.id).order("created_at",{ascending:false}).limit(5);
  events=(e.data||[]).map(function(x){var d=new Date(x.created_at);return d.toLocaleDateString("vi-VN")+" · "+d.toTimeString().slice(0,5)+" · ~"+x.ml+" ml"});
 }
@@ -413,7 +419,27 @@ function askNotif(){
  if(!("Notification" in window)){alert("Trình duyệt này chưa hỗ trợ thông báo.");return}
  Notification.requestPermission().then(function(p){alert(p==="granted"?"Đã bật thông báo trên trình duyệt 🔔":"Trình duyệt chưa cho phép thông báo.");render()});
 }
+function moodOf(p){
+ var n=esc(p.name),day=new Date().getDate()+p.name.length;
+ if(!online(p))return ["😴","idle",n+" đang ngủ gật, mình chưa nhận được tin từ thiết bị."];
+ if(p.fault)return ["🤒","bad",n+" thấy không khỏe. Bạn kiểm tra thiết bị giúp mình nhé!"];
+ if(tank<=10)return ["🥺","bad","Bình nước sắp cạn rồi, đổ thêm nước giúp "+n+" nhé!"];
+ if(p.m<p.th-10)return ["😫","bad",n+" khát lắm rồi, cho mình uống nước với!"];
+ if(p.m<p.th)return ["😟","warn",n+" đang hơi khát nước rồi đó!"];
+ if(p.m>=90)return ["😵","warn",n+" uống hơi nhiều nước rồi, đừng tưới thêm nhé!"];
+ var ok=["Hôm nay "+n+" đang rất vui!",n+" đang lớn lên từng ngày!",n+" thấy dễ chịu lắm, cảm ơn bạn!"];
+ return [["😊","🌱","😌"][day%3],"",ok[day%3]];
+}
+function moodCard(p){var m=moodOf(p);return '<div class="card mood '+m[1]+'"><b>'+m[0]+'</b><div>'+m[2]+'</div></div>'}
 function logout(){sb.auth.signOut().then(function(){location.reload()})}
+function lightRange(t){var n=(t.match(/\d[\d.]*/g)||[]).map(function(x){return +x.replace(/\./g,"")});return n.length?[n[0],t.indexOf("+")>-1?Infinity:(n[1]||n[0])]:null}
+function luxCard(p){
+ var L=LIB[p.type],r=lightRange(L.l);
+ if(p.lux==null)return '<div class="card"><h3>☀️ Cảm biến ánh sáng BH1750</h3><p class="mut">Chưa nhận được dữ liệu ánh sáng từ thiết bị.</p><h2 style="color:var(--mut)">— lux</h2></div>';
+ var v=Math.round(p.lux),msg="";
+ if(r){msg=v<r[0]?"Ánh sáng đang thấp hơn mức cây thích. Thử dời cây gần cửa sổ hoặc nơi sáng hơn.":v>r[1]?"Ánh sáng khá mạnh. Nếu lá cháy xém, hãy che bớt nắng.":"Ánh sáng đang phù hợp với cây."}
+ return '<div class="card"><h3>☀️ Cảm biến ánh sáng BH1750</h3><h2>'+v.toLocaleString("vi-VN")+' lux</h2><p>'+msg+'</p><p class="mut" style="font-size:12px">Mức cây thích: '+esc(L.l)+'. Trong nhà thường tối hơn ngoài trời nhiều lần, số đo chỉ mang tính tham khảo.</p></div>';
+}
 function fixSettings(){
  Array.prototype.slice.call(document.querySelectorAll("#view .card")).forEach(function(c){var h=c.querySelector("h3");if(h&&h.textContent==="Tài khoản"&&!c.querySelector(".acc")){h.insertAdjacentHTML("afterend",'<p class="mut acc">Đang đăng nhập: <b>'+esc(user&&user.email)+'</b></p>');c.insertAdjacentHTML("beforeend",'<p><button class="btn red" onclick="logout()">Đăng xuất</button></p>')}});
 Array.prototype.slice.call(document.querySelectorAll("#view .card")).forEach(function(c){var h=c.querySelector("h3");if(h&&h.textContent==="Thông báo")c.outerHTML=prefCard()})}
