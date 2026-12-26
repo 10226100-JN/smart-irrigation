@@ -68,6 +68,15 @@ main{padding:14px 14px 90px}}
 </style>
 <script>var SB_URL="https://aiuzkgygkhvwybyjpnwo.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpdXprZ3lna2h2d3lieWpwbndvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNzA3MTIsImV4cCI6MjExMjY0NjcxMn0.ZPpTbUUazFb5peUu20uXxxypgVAYaYoMzxupzRnzEHY";</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--link:#1f6f43;--star:#c77700}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--link:#9fe0b4;--star:#ffc93c}}
+:root[data-theme="dark"]{--link:#9fe0b4;--star:#ffc93c}
+a,a:visited{color:var(--link)}
+#clist a[onclick^="rate"]{color:var(--star);text-decoration:none}
+#clist,#clist button,#clist .mut{font-size:20px}
+#clist h3{font-size:24px}
+</style>
 </head>
 <body>
 <div id="boot" class="mut" style="text-align:center;margin-top:30vh;font-size:18px">🌱 Đang tải...</div>
@@ -498,6 +507,28 @@ async function askNotif(){
     alert("Đã bật thông báo, kể cả khi đóng web.");render();
   }catch(e){alert("Chưa bật được: "+e.message)}
 }
+
+var LANG="vi",TZ="Asia/Ho_Chi_Minh";try{LANG=localStorage.getItem("lang")||LANG;TZ=localStorage.getItem("tz")||TZ}catch(e){}
+var ZN={"+7":"Asia/Ho_Chi_Minh","+8":"Asia/Singapore","+9":"Asia/Tokyo","+0":"Europe/London","+1":"Europe/Paris","-5":"America/New_York","-8":"America/Los_Angeles"};
+var DC="Đăng nhập để theo dõi và điều khiển cây của bạn.=Sign in to monitor and control your plants.\nMật khẩu (từ 6 ký tự)=Password (6+ characters)\nMật khẩu=Password\nĐăng nhập=Sign in\nTạo tài khoản=Create account\nTiếp tục với Google=Continue with Google\nTổng quan=Overview\nCây của tôi=My plants\nCài đặt=Settings\nCộng đồng=Community\nĐộ ẩm đất=Soil moisture\nNgưỡng=Threshold\nCần nước=Needs water\nTốt=Good\n🌦 Gợi ý theo thời tiết=🌦 Weather tip\nMáy bơm=Pump\nĐANG TƯỚI=WATERING\nTẮT=OFF\nTưới ngay=Water now\nBình nước sắp hết, chưa thể tưới.=Tank is almost empty, cannot water.\nNếu bạn muốn tưới ngay bây giờ hãy bấm.=Tap to water right now.\nBình nước (SRF05)=Water tank (SRF05)\nSắp hết=Almost empty\nCòn nước=OK\nCòn dùng được ~=Usable: ~\nThông báo=Notifications\n💦 Bình nước còn đủ dùng.=💦 The tank has enough water.\nLịch tưới=Watering schedule\nSố lần tưới tối đa=Maximum waterings\nHệ thống tự tưới dựa trên cảm biến độ ẩm. Bạn chỉ đặt giới hạn số lần, không cần chọn giờ.=The system waters based on the soil sensor. Just set a limit, no time needed.\nlần mỗi=times per\nngày=day\ntuần=week\ntháng=month\nLượng nước mỗi lần:=Water per watering:\nNgưỡng độ ẩm tưới bổ sung (%)=Extra watering threshold (%)\nLưu lịch=Save schedule\nĐiều khiển thủ công=Manual control\nLịch sử=History\nXu hướng độ ẩm đất=Soil moisture trend\nLần tưới gần đây=Recent waterings\nĐề xuất từ lịch sử=Suggestion from history\nChăm sóc cây=Plant care\nLoại cây:=Plant type:\n💡 Ánh sáng khuyến nghị:=💡 Recommended light:\n💧 Ngưỡng tham khảo:=💧 Suggested threshold:\nXóa=Delete\nSửa=Edit\n+ Thêm cây=+ Add plant\nGiao diện=Appearance\n🌙 Chế độ tối=🌙 Dark mode\nNgôn ngữ=Language\nĐơn vị nhiệt độ=Temperature unit\nMúi giờ=Time zone\nTài khoản=Account\nMật khẩu mới=New password\nĐổi mật khẩu=Change password\nĐăng xuất=Sign out\nĐang đăng nhập:=Signed in as:\n📡 Mất kết nối=📡 Disconnected\n🌿 Chào mừng bạn!=🌿 Welcome!\nHãy thêm cây đầu tiên để bắt đầu theo dõi và chăm sóc.=Add your first plant to get started.\n🪣 Bình nước sắp hết hoặc đã hết=🪣 Tank low or empty\n🌵 Độ ẩm quá thấp=🌵 Moisture too low\n✅ Tưới thành công=✅ Watering done\n📡 Mất kết nối thiết bị=📡 Device disconnected\n☀️ Nhắc chăm sóc vui nhộn=☀️ Fun care reminders\n🌙 Giờ yên tĩnh (vẫn báo nhưng không phát tiếng)=🌙 Quiet hours (notify silently)\nTừ=From\nĐến=To\n📧 Gửi thêm qua email=📧 Also send email\n✅ Đã bật thông báo trên trình duyệt=✅ Browser notifications on\n🔔 Bật thông báo trên trình duyệt=🔔 Turn on browser notifications\n🔔 Thông báo=🔔 Notifications\n✏️ Sửa thông tin cây=✏️ Edit plant\n🌱 Thêm cây mới=🌱 New plant\n📷 Đổi ảnh=📷 Change photo\nTên riêng của cây=Plant nickname\nLoại cây=Plant type\nKích thước chậu=Pot size\nMôi trường=Environment\nTrong nhà=Indoor\nNgoài trời=Outdoor\nVị trí đặt cây=Where the plant is\nTìm thành phố (để lấy vị trí và dự báo mưa)=Find a city (for location and rain forecast)\n📍 Vị trí của tôi=📍 My location\nTên hiển thị (bạn sửa tự do)=Display name\nNhóm khí hậu=Climate group\nNgưỡng độ ẩm (%)=Moisture threshold (%)\nLượng nước mỗi lần (ml)=Water per watering (ml)\nGhi chú=Notes\nLưu=Save\nHủy=Cancel\nNhỏ=Small\nVừa=Medium\nLớn=Large\nHương thảo=Rosemary\nSen đá=Succulent\nXương rồng=Cactus\n🏠 Cây trong nhà: không bị ảnh hưởng bởi thời tiết.=🏠 Indoor plant: not affected by weather.\nđang ngủ gật, mình chưa nhận được tin từ thiết bị.=is napping, no data from the device yet.\n☀️ Cảm biến ánh sáng BH1750=☀️ BH1750 light sensor\nÁnh sáng đang phù hợp với cây.=The light suits this plant.\nTìm theo tên hoặc loại cây=Search by name or plant type\nMọi khí hậu=All climates\nYêu thích=Favorites\nChia sẻ cấu hình cây đang chọn=Share this plant's settings\nChưa có cấu hình phù hợp. Hãy chia sẻ cấu hình đầu tiên.=No matching settings yet. Share the first one.\nSao chép=Copy\nBình luận=Comments\nBáo cáo=Report\nẨn=Hide\nHiện lại=Unhide\nTrả lời=Reply\nViết bình luận=Write a comment\nÁp dụng cấu hình này cho=Apply these settings to\nĐã sao chép cấu hình.=Settings copied.\nTên hiển thị của bạn:=Your display name:\nTên cấu hình:=Settings name:\nLý do báo cáo:=Report reason:\nNội dung:=Message:\nXóa mục này?=Delete this item?".split("\n").map(function(l){return l.split("=")}),LG=DC.filter(function(d){return d[0].length>=12}).sort(function(a,b){return b[0].length-a[0].length});
+function tr(s){if(LANG!=="en"||!s)return s;var t=s.trim(),e=DC.find(function(d){return d[0]===t});if(e)return s.replace(t,function(){return e[1]});LG.forEach(function(d){s=s.split(d[0]).join(d[1])});return s}
+["toLocaleString","toLocaleDateString"].forEach(function(f){var o=Date.prototype[f];Date.prototype[f]=function(l,opt){return o.call(this,LANG==="en"?"en-GB":"vi-VN",Object.assign({timeZone:TZ},opt))}});
+Date.prototype.toTimeString=function(){return new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(this)};
+function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function i18n(){
+  document.querySelectorAll("#view select").forEach(function(s){
+    var f=s.options[0]&&s.options[0].text;if(s.dataset.b||!f)return;
+    if(f==="Tiếng Việt"){s.dataset.b=1;s.selectedIndex=LANG==="en"?1:0;s.onchange=function(){keep("lang",s.selectedIndex?"en":"vi");location.reload()}}
+    if(f.indexOf("GMT")===0){s.dataset.b=1;Array.from(s.options).forEach(function(o){var m=o.text.match(/GMT([+-]\d)/);if(m&&ZN[m[1]]){o.value=ZN[m[1]];if(o.value===TZ)o.selected=true}});s.onchange=function(){if(s.value.indexOf("/")<0)return;TZ=s.value;keep("tz",TZ);if(user)setPref("tz",TZ)}}
+  });
+  document.querySelectorAll("option:not([value])").forEach(function(o){o.setAttribute("value",o.value)});
+  if(LANG!=="en")return;
+  var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+  while(n=w.nextNode()){if(/SCRIPT|STYLE|TEXTAREA/.test(n.parentNode.nodeName))continue;var v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+  document.querySelectorAll("[placeholder]").forEach(function(x){var v=tr(x.placeholder);if(v!==x.placeholder)x.placeholder=v});
+}
+["alert","confirm","prompt"].forEach(function(f){var o=window[f].bind(window);window[f]=function(m,d){return o(tr(m),d)}});
+new MutationObserver(i18n).observe(document.body,{childList:true,subtree:true,characterData:true});i18n();
 </script>
 </body>
 </html>
