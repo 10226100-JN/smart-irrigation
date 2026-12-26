@@ -234,7 +234,7 @@ async function load(){
  events=(e.data||[]).map(function(x){var d=new Date(x.created_at);return d.toLocaleDateString("vi-VN")+" · "+d.toTimeString().slice(0,5)+" · ~"+x.ml+" ml"});
 }
 async function refresh(){if(user&&P.length&&editing===null&&(tab==="overview"||tab==="history")){hk="";await load();if(editing===null&&P.length)render()}}
-function online(p){return p&&p.seen&&Date.now()-new Date(p.seen)<300000}
+function online(p){return p&&p.seen&&Date.now()-new Date(p.seen)<180000}
 function post(){var p=P[cur],c=$("conn");if(!p)return;var o=online(p);c.textContent=o?"ESP32-S3 Online":"📡 Mất kết nối";c.className="chip"+(o?"":" bad")}
 async function fetchHist(){
  var p=P[cur];hk=p.id+range;
@@ -451,6 +451,53 @@ function sunToast(p){
 }
 start();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+<script>
+var VAPID="BOs95VjPT9B1kiNK61h0xGjSKKPZ5CQqcaZmF3pbpqeMCFNNCg_zjS0uRv_Efrp0fxWQujhYxJSX1j5qiCQDR1g";
+TABS.splice(4,0,["comm","👥","Cộng đồng"]);
+var CF=[],RT=[],FV=[],CM=[],RP=[],isAd=false,cq="",cAll=false,cFav=false,open_=null,r0=render;
+render=function(){r0();if(tab==="comm"){drawC();loadC()}};
+async function loadC(){
+  var a=await Promise.all([sb.from("shared_configs").select("*").order("created_at",{ascending:false}),sb.from("config_ratings").select("*"),sb.from("config_favs").select("config_id"),sb.from("config_comments").select("*").order("id"),sb.rpc("is_admin"),sb.from("config_reports").select("*")]);
+  if(a[0].error){alert(a[0].error.message);return}
+  CF=a[0].data;RT=a[1].data||[];FV=(a[2].data||[]).map(function(x){return x.config_id});CM=a[3].data||[];isAd=a[4].data===true;RP=a[5].data||[];
+  if(tab==="comm")drawC();
+}
+function B(t,f){return '<button class="btn alt" onclick="'+f+'">'+t+'</button> '}
+function thread(c,par){return CM.filter(function(m){return m.config_id===c&&m.parent_id===par}).map(function(m){return '<div style="margin-left:14px"><p><b>'+esc(m.author)+'</b>: '+esc(m.body)+' <a href="#" onclick="say('+c+','+m.id+');return false">Trả lời</a>'+(isAd||m.user_id===user.id?' · <a href="#" onclick="rm(\'config_comments\','+m.id+');return false">Xóa</a>':'')+'</p>'+thread(c,m.id)+'</div>'}).join("")}
+function cards(){
+  var p=P[cur],l=CF.filter(function(c){return (c.title+" "+c.plant_type).toLowerCase().indexOf(cq.toLowerCase())>-1&&(cAll||!p||String(c.climate)===String(p.climate))&&(!cFav||FV.indexOf(c.id)>-1)});
+  return l.map(function(c){
+    var s=RT.filter(function(x){return x.config_id===c.id}),avg=s.length?(s.reduce(function(t,x){return t+x.stars},0)/s.length).toFixed(1):"–",rp=RP.filter(function(x){return x.config_id===c.id});
+    return '<div class="card"><h3>'+esc(c.title)+(c.hidden?" (đã ẩn)":"")+'</h3><p class="mut">'+esc(c.plant_type)+" · "+esc(c.env)+" · bởi "+esc(c.author)+'</p><p>Ngưỡng '+c.th+'%, '+c.ml+' ml, tối đa '+c.n+' lần/'+esc(c.per)+'</p><p>'+esc(c.note)+'</p>'
+    +(p&&String(c.climate)!==String(p.climate)?'<p class="mut">⚠️ Khác nhóm khí hậu với cây của bạn</p>':'')
+    +'<p>⭐ '+avg+' ('+s.length+') &nbsp;'+[1,2,3,4,5].map(function(i){return '<a href="#" onclick="rate('+c.id+','+i+');return false">'+(s.some(function(x){return x.user_id===user.id&&x.stars>=i})?"★":"☆")+'</a>'}).join(" ")+'</p>'
+    +B("Sao chép","copyC("+c.id+")")+B(FV.indexOf(c.id)>-1?"❤️":"🤍","fav("+c.id+")")+B("Bình luận","open_=open_==="+c.id+"?null:"+c.id+";list()")+B("Báo cáo","report("+c.id+")")
+    +(isAd||c.user_id===user.id?B("Xóa","rm('shared_configs',"+c.id+")"):"")
+    +(isAd?B(c.hidden?"Hiện lại":"Ẩn","hide("+c.id+","+!c.hidden+")")+(rp.length?'<p>🚩 '+rp.map(function(x){return esc(x.reason)}).join("; ")+'</p>':''):'')
+    +(open_===c.id?thread(c.id,null)+B("Viết bình luận","say("+c.id+",null)"):"")+'</div>'}).join("")||'<div class="card">Chưa có cấu hình phù hợp. Hãy chia sẻ cấu hình đầu tiên.</div>';
+}
+function list(){$("clist").innerHTML=cards()}
+function drawC(){$("view").innerHTML='<h2>Cộng đồng</h2><div class="card"><input placeholder="Tìm theo tên hoặc loại cây" value="'+esc(cq)+'" oninput="cq=this.value;list()"><p><label><input type="checkbox" style="width:auto" '+(cAll?"checked":"")+' onchange="cAll=this.checked;list()"> Mọi khí hậu</label> <label><input type="checkbox" style="width:auto" '+(cFav?"checked":"")+' onchange="cFav=this.checked;list()"> Yêu thích</label></p>'+B("Chia sẻ cấu hình cây đang chọn","share()")+'</div><div id="clist">'+cards()+'</div>'}
+async function done(r){r=await r;if(r.error)alert(r.error.message);await loadC()}
+function myName(){var n="";try{n=localStorage.getItem("nick")}catch(e){}n=n||prompt("Tên hiển thị của bạn:");try{if(n)localStorage.setItem("nick",n)}catch(e){}return n}
+function share(){var p=P[cur];if(!p)return;var a=myName(),t=a&&prompt("Tên cấu hình:",p.name);if(!t)return;done(sb.from("shared_configs").insert({author:a,title:t,plant_type:LIB[p.type].t,th:p.th,ml:p.ml,n:p.n,per:p.per,env:p.env,climate:p.climate,note:prompt("Ghi chú (có thể bỏ trống):")||""}))}
+async function copyC(id){var p=P[cur],c=CF.find(function(x){return x.id===id});if(!p||!confirm('Áp dụng cấu hình này cho "'+p.name+'"?'))return;var r=await sb.from("plants").update({th:c.th,ml:c.ml,n:c.n,per:c.per}).eq("id",p.id);if(r.error){alert(r.error.message);return}await load();alert("Đã sao chép cấu hình.")}
+function fav(id){done(FV.indexOf(id)>-1?sb.from("config_favs").delete().eq("config_id",id).eq("user_id",user.id):sb.from("config_favs").insert({config_id:id}))}
+function rate(id,n){done(sb.from("config_ratings").upsert({config_id:id,user_id:user.id,stars:n}))}
+function say(c,par){var a=myName(),t=a&&prompt("Nội dung:");if(t)done(sb.from("config_comments").insert({config_id:c,parent_id:par,author:a,body:t}))}
+function report(id){var t=prompt("Lý do báo cáo:");if(t)done(sb.from("config_reports").insert({config_id:id,reason:t}))}
+function rm(tb,id){if(confirm("Xóa mục này?"))done(sb.from(tb).delete().eq("id",id))}
+function hide(id,v){done(sb.from("shared_configs").update({hidden:v}).eq("id",id))}
+async function askNotif(){
+  try{
+    if(await Notification.requestPermission()!=="granted"){alert("Trình duyệt chưa cho phép thông báo.");return}
+    var reg=await navigator.serviceWorker.ready,key=Uint8Array.from(atob(VAPID.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)});
+    var s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    var r=await sb.rpc("save_sub",{p_sub:s.toJSON()});if(r.error)throw r.error;
+    alert("Đã bật thông báo, kể cả khi đóng web.");render();
+  }catch(e){alert("Chưa bật được: "+e.message)}
+}
 </script>
 </body>
 </html>
